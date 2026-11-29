@@ -237,7 +237,7 @@ export default {
       try { out.progressiveMeter = await getMeter(env.LEADERBOARD_KV); } catch (e) { out.kvReadError = String(e.message || e); }
       try { await env.LEADERBOARD_KV.put("status_probe", String(Date.now())); out.kvWriteOk = true; }
       catch (e) { out.kvWriteOk = false; out.kvWriteError = String(e.message || e); }
-      return new Response(JSON.stringify(out, null, 2), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify(out, null, 2), { status: 200, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": "inline" } });
     }
 
     // ---- Shared visitor counter + progressive meter (new; stored in LEADERBOARD_KV) ----
