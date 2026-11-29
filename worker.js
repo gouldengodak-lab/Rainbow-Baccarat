@@ -1,5 +1,5 @@
-// Rainbow Baccarat worker: leaderboard + static assets (unchanged) + server-side dealer/claims (new).
-// New bindings: secrets SHOE_KEY, TICKET_KEY, DISCORD_WEBHOOK. Reuses LEADERBOARD_KV for replay protection.
+// Rainbow Baccarat worker: leaderboard + static assets (unchanged) + dealer, claims, visitor counter, progressive meter (new).
+// Secrets: SHOE_KEY, TICKET_KEY, DISCORD_WEBHOOK. Storage: reuses LEADERBOARD_KV.
 
 const COLORS = ['Red', 'Blue', 'Yellow', 'Green'];
 const PACKET = 8;            // max cards one hand can use (4+2+2)
@@ -57,7 +57,7 @@ async function openToken(env, token) {
     return JSON.parse(dec.decode(pt));
   } catch { return null; }
 }
-export async function signTicket(env, body) {
+async function signTicket(env, body) {
   const s = b64(enc.encode(JSON.stringify(body)));
   const sig = b64(new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(env), enc.encode(s))));
   return { body: s, sig };
@@ -84,6 +84,35 @@ function matchesPacket(packet, player, banker) {
   return seq.every((c, i) => c && packet[i] && c.color === packet[i].color && c.rank === packet[i].rank && c.points === packet[i].points);
 }
 
+
+// ---- shared state helpers (KV) ----
+const METER_KEY = 'progressive_meter_v1', METER_SEED = 5000, BET_ADD = 0.60, VISITS_KEY = 'site_visit_count_v1';
+async function getMeter(kv) { const v = Number(await kv.get(METER_KEY)); return Number.isFinite(v) && v >= METER_SEED ? Number(v.toFixed(2)) : METER_SEED; }
+async function setMeter(kv, v) { await kv.put(METER_KEY, Number(v).toFixed(2)); }
+// Idempotent per hand: first call pays out the current meter and resets it; repeats return the same amount.
+async function registerHit(kv, hid) {
+  const prev = await kv.get('hit:' + hid);
+  if (prev !== null) return Number(prev);
+  const amt = await getMeter(kv);
+  await kv.put('hit:' + hid, String(amt), { expirationTtl: 60 * 60 * 24 * 90 });
+  await setMeter(kv, METER_SEED);
+  return amt;
+}
+async function sha16(bytes, label) {
+  const d = await crypto.subtle.digest('SHA-256', new Uint8Array([...bytes, ...enc.encode(label)]));
+  return new Uint8Array(d).slice(0, 16);
+}
+// Validates a signed ticket + the hand the client claims it was shown. Returns { error } or { t, player, banker }.
+async function verifyJackpot(env, body) {
+  const t = await readTicket(env, body.ticket);
+  if (!t) return { error: 'bad ticket' };
+  if (Date.now() - t.iat > TICKET_TTL_MS) return { error: 'expired' };
+  if (!t.prog) return { error: 'no progressive bet' };
+  const { player, banker } = body.hand || {};
+  if (!matchesPacket(t.packet, player, banker)) return { error: 'hand mismatch' };
+  if (!isPotOfGold(player, banker)) return { error: 'not a jackpot' };
+  return { t, player, banker };
+}
 
 export default {
   async fetch(request, env) {
@@ -195,6 +224,34 @@ export default {
       }
     }
 
+    // ---- Shared visitor counter + progressive meter (new; stored in LEADERBOARD_KV) ----
+    if (url.pathname === "/api/visits" || url.pathname === "/api/progressive") {
+      const json = (obj, status = 200) =>
+        new Response(JSON.stringify(obj), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const kv = env.LEADERBOARD_KV;
+      if (!kv) return json({ error: "LEADERBOARD_KV binding missing" }, 500);
+      try {
+        if (url.pathname === "/api/visits") {
+          let n = Math.max(0, Math.floor(Number(await kv.get(VISITS_KEY)) || 0));
+          if (request.method === "POST") { n += 1; await kv.put(VISITS_KEY, String(n)); }
+          return json({ visits: Math.max(1, n) });
+        }
+        // /api/progressive: the meter only grows inside /api/deal and only resets on a verified Pot O' Gold ticket.
+        if (request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          if (body && body.action === "hit") {
+            if (!env.TICKET_KEY) return json({ error: "dealer not configured" }, 500);
+            const v = await verifyJackpot(env, body);
+            if (v.error) return json({ error: v.error, progressiveMeter: await getMeter(kv) }, 400);
+            await registerHit(kv, v.t.hid);
+          }
+        }
+        return json({ progressiveMeter: await getMeter(kv) });
+      } catch (err) {
+        return json({ error: err.message || "KV Database Error" }, 500);
+      }
+    }
+
     // ---- Server-side dealer + prize claim verification (new) ----
     if ((url.pathname === "/api/deal" || url.pathname === "/api/claim") && request.method === "POST") {
       const json = (obj, status = 200) =>
@@ -205,33 +262,39 @@ export default {
       if (!body) return json({ error: "bad json" }, 400);
 
       if (url.pathname === "/api/deal") {
+        const prog = !!body.progressive;
         let st = body.token ? await openToken(env, body.token) : null;
-        if (!st || st.pos + PACKET > st.len - RESERVE) {
-          const seed = crypto.getRandomValues(new Uint8Array(16));
-          st = { seed: b64(seed), sid: hex(crypto.getRandomValues(new Uint8Array(8))), pos: 0, len: buildShoe(seed).length };
+        let shoe = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (st) {
+            // A progressive hand draws from a separate secret shoe, so peeking at a non-progressive deal of the
+            // same position reveals nothing about what the progressive deal would have been.
+            const seed = unb64(st.seed);
+            shoe = buildShoe(prog ? await sha16(seed, "prog") : seed);
+            if (st.pos + PACKET <= shoe.length - RESERVE) break;
+          }
+          st = { seed: b64(crypto.getRandomValues(new Uint8Array(16))), pos: 0 };
         }
-        // one deal per (shoe, position): stops "peek at the cards, then re-send with a progressive bet"
-        const slot = `deal:${st.sid}:${st.pos}`;
-        if (await kv.get(slot)) return json({ error: "replay" }, 409);
-        await kv.put(slot, body.progressive ? "1" : "0", { expirationTtl: 86400 });
-        const packet = buildShoe(unb64(st.seed)).slice(st.pos, st.pos + PACKET);
+        const packet = shoe.slice(st.pos, st.pos + PACKET);
         const hid = hex(crypto.getRandomValues(new Uint8Array(12)));
-        const ticket = await signTicket(env, { hid, packet, prog: !!body.progressive, iat: Date.now() });
-        const token = await sealToken(env, { ...st, pos: st.pos + PACKET });
-        return json({ packet, token, ticket });
+        const ticket = await signTicket(env, { hid, packet, prog, iat: Date.now() });
+        const token = await sealToken(env, { seed: st.seed, pos: st.pos + PACKET });
+        let meter = null;
+        try {
+          meter = await getMeter(kv);
+          if (prog) { meter = Number((meter + BET_ADD).toFixed(2)); await setMeter(kv, meter); }
+        } catch (e) { meter = null; }
+        return json({ packet, token, ticket, meter });
       }
 
-      const t = await readTicket(env, body.ticket);
-      if (!t) return json({ error: "bad ticket" }, 400);
-      if (Date.now() - t.iat > TICKET_TTL_MS) return json({ error: "expired" }, 400);
-      if (!t.prog) return json({ error: "no progressive bet" }, 400);
-      const { player, banker } = body.hand || {};
-      if (!matchesPacket(t.packet, player, banker)) return json({ error: "hand mismatch" }, 400);
-      if (!isPotOfGold(player, banker)) return json({ error: "not a jackpot" }, 400);
+      const v = await verifyJackpot(env, body);
+      if (v.error) return json({ error: v.error }, 400);
+      const { t, player, banker } = v;
       const addr = String(body.address || "");
       if (!/^(ltc1[a-z0-9]{20,90}|[LM3][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(addr)) return json({ error: "address" }, 400);
       if (!env.DISCORD_WEBHOOK) return json({ error: "notifier not configured" }, 500);
       if (await kv.get("claim:" + t.hid)) return json({ error: "already claimed" }, 409);
+      const amount = await registerHit(kv, t.hid);
       await kv.put("claim:" + t.hid, addr, { expirationTtl: 60 * 60 * 24 * 90 });
 
       const clean = (s, n) => String(s || "").replace(/[`@*_~|>\\]/g, "").slice(0, n);
@@ -239,6 +302,7 @@ export default {
       const content =
         "🏆 **POT O' GOLD LTC CLAIM (server-verified)**\n" +
         `• **Player:** ${clean(body.username, 24)} (\`${clean(body.playerId, 40)}\`)\n` +
+        `• **Jackpot:** $${amount.toFixed(2)}\n` +
         `• **LTC Address:** \`${addr}\`\n` +
         `• **Player Hand:** ${fmt(player)}\n• **Banker Hand:** ${fmt(banker)}\n• **Hand ID:** \`${t.hid}\``;
       const r = await fetch(env.DISCORD_WEBHOOK, {
