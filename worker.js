@@ -224,6 +224,22 @@ export default {
       }
     }
 
+    // ---- Diagnostics: open /api/status in a browser. Shows only yes/no flags and public counters, never secrets. ----
+    if (url.pathname === "/api/status" && request.method === "GET") {
+      const out = {
+        kvBound: !!env.LEADERBOARD_KV,
+        shoeKeySet: !!env.SHOE_KEY,
+        ticketKeySet: !!env.TICKET_KEY,
+        discordWebhookSet: !!env.DISCORD_WEBHOOK,
+        dealerReady: !!(env.LEADERBOARD_KV && env.SHOE_KEY && env.TICKET_KEY),
+        routesVersion: 3
+      };
+      try { out.progressiveMeter = await getMeter(env.LEADERBOARD_KV); } catch (e) { out.kvReadError = String(e.message || e); }
+      try { await env.LEADERBOARD_KV.put("status_probe", String(Date.now())); out.kvWriteOk = true; }
+      catch (e) { out.kvWriteOk = false; out.kvWriteError = String(e.message || e); }
+      return new Response(JSON.stringify(out, null, 2), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // ---- Shared visitor counter + progressive meter (new; stored in LEADERBOARD_KV) ----
     if (url.pathname === "/api/visits" || url.pathname === "/api/progressive") {
       const json = (obj, status = 200) =>
@@ -279,12 +295,12 @@ export default {
         const hid = hex(crypto.getRandomValues(new Uint8Array(12)));
         const ticket = await signTicket(env, { hid, packet, prog, iat: Date.now() });
         const token = await sealToken(env, { seed: st.seed, pos: st.pos + PACKET });
-        let meter = null;
+        let meter = null, meterError = null;
         try {
           meter = await getMeter(kv);
           if (prog) { meter = Number((meter + BET_ADD).toFixed(2)); await setMeter(kv, meter); }
-        } catch (e) { meter = null; }
-        return json({ packet, token, ticket, meter });
+        } catch (e) { meter = null; meterError = String(e.message || e); }
+        return json({ packet, token, ticket, meter, meterError });
       }
 
       const v = await verifyJackpot(env, body);
