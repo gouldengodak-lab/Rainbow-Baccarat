@@ -3664,7 +3664,7 @@ function renderPlacedChips() {
 
 function handlePlaceBet(betKey, targetEl) {
   if (state.isDealing) return;
-  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0 || betKey === 'progressive')) return;
+  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0 || MP.ready || betKey === 'progressive')) return;
   sfx.init();
 
   if (betKey === 'progressive') {
@@ -3709,7 +3709,7 @@ function handlePlaceBet(betKey, targetEl) {
 
 function clearBets() {
   if (state.isDealing) return;
-  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0)) return;
+  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0 || MP.ready)) return;
   const totalBet = Object.values(state.bets).reduce(function(a, b) { return a + b; }, 0);
   if (totalBet <= 0) return;
   state.balance += totalBet;
@@ -3722,7 +3722,7 @@ function clearBets() {
 
 function rebetPrevious() {
   if (state.isDealing || !state.lastBets) return;
-  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0)) return;
+  if (MP.active && (MP.phase !== 'betting' || MP.seat < 0 || MP.ready)) return;
   clearBets();
   const needed = Object.values(state.lastBets).reduce(function(a, b) { return a + b; }, 0);
   if (needed <= 0) return;
@@ -5446,7 +5446,7 @@ function initApp() {
 
   document.getElementById('btn-clear').addEventListener('click', clearBets);
   document.getElementById('btn-rebet').addEventListener('click', rebetPrevious);
-  document.getElementById('btn-deal').addEventListener('click', dealRound);
+  document.getElementById('btn-deal').addEventListener('click', function() { if (MP.active) mpReadyClick(); else dealRound(); });
 
   document.getElementById('btn-speed').addEventListener('click', cyclePlaySpeed);
 
@@ -5806,8 +5806,9 @@ function mpLedSvg() {
     '<path id="mpledpath" d="' + mpLedArc(Rb, t0 - MP_LED.PAD, t1 + 6, 2) + '" fill="none"/></defs><g id="mpled-g" clip-path="url(#mpledc)"></g></svg>';
 }
 const MP_LEDS = { q: [], items: [], raf: 0, last: 0 };
-function mpLedPush(text) {
-  MP_LEDS.q.push(text); while (MP_LEDS.q.length > 6) MP_LEDS.q.shift();
+function mpLedPush(text, color, fast) {
+  if (fast) { MP_LEDS.q = MP_LEDS.q.filter(function(i) { return !i.fast; }); MP_LEDS.q.unshift({ t: text, c: color, fast: true }); }   // table notices jump the queue and cross quickly
+  else MP_LEDS.q.push({ t: text, c: color }); while (MP_LEDS.q.length > 6) MP_LEDS.q.shift();
   if (!MP_LEDS.raf) { MP_LEDS.last = performance.now(); MP_LEDS.raf = requestAnimationFrame(mpLedFrame); }
 }
 function mpLedFrame(now) {
@@ -5817,16 +5818,17 @@ function mpLedFrame(now) {
     const Rb = MP_LED.Rb, pad = Rb * MP_LED.PAD * Math.PI / 180, win = Rb * (MP_B[6] - MP_B[0]) * Math.PI / 180;
     const last = MP_LEDS.items[MP_LEDS.items.length - 1];
     if (MP_LEDS.q.length && (!last || last.off >= pad + MP_LED.GAP)) {   // start the next one once the previous has cleared the left edge
-      const txt = MP_LEDS.q.shift();
+      const qi = MP_LEDS.q.shift(), txt = qi.t;
       const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       tx.setAttribute('font-size', MP_LED.FS); tx.setAttribute('font-weight', '800');
       tx.setAttribute('font-family', "'JetBrains Mono',ui-monospace,monospace");
-      tx.setAttribute('fill', '#ffd24a'); tx.setAttribute('stroke', '#1a1030'); tx.setAttribute('stroke-opacity', '.85'); tx.setAttribute('stroke-width', '6'); tx.setAttribute('stroke-linejoin', 'round'); tx.setAttribute('paint-order', 'stroke');
+      tx.setAttribute('fill', qi.c || '#ffd24a'); tx.setAttribute('stroke', '#1a1030'); tx.setAttribute('stroke-opacity', '.85'); tx.setAttribute('stroke-width', '6'); tx.setAttribute('stroke-linejoin', 'round'); tx.setAttribute('paint-order', 'stroke');
       const tp = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
       tp.setAttribute('href', '#mpledpath'); tp.setAttribute('startOffset', '-99999'); tp.textContent = txt;
       tx.appendChild(tp); g.appendChild(tx);
       let len = txt.length * MP_LED.FS * 0.62; try { len = tx.getComputedTextLength(); } catch (e) {}
-      const it = { tx: tx, tp: tp, len: len, off: pad - len, speed: Math.max(MP_LED.SPEED, (len + win) / 14) };
+      const it = { tx: tx, tp: tp, len: len, off: pad - len, speed: qi.fast ? (len + win) / 6 : Math.max(MP_LED.SPEED, (len + win) / 14) };
+      if (qi.fast) MP_LEDS.items.forEach(function(o) { o.speed = Math.max(o.speed, it.speed); });   // nothing ahead of it may be overtaken
       tp.setAttribute('startOffset', it.off.toFixed(1)); MP_LEDS.items.push(it);
     }
     MP_LEDS.items = MP_LEDS.items.filter(function(it) {
@@ -5938,9 +5940,19 @@ function mpHandle(m) {
     if (MP.lastSeat >= 0) mpSend({ t: 'sit', seat: MP.lastSeat });   // reconnecting: take the old seat back
     mpRender();
     mpCamera(false);
+  } else if (m.t === 'countdown') {
+    MP.deadline = m.ms > 0 ? Date.now() + m.ms : 0; MP.w10 = MP.w5 = false;
+    if (m.ms > 0) mpLedPush('⏳ ' + (m.name || 'A player') + ' is ready — round starts in ' + Math.round(m.ms / 1000) + ' seconds', '#7dd3fc', true);
+    else mpLedPush('Waiting for a player to get ready', '#7dd3fc', true);
+  } else if (m.t === 'allReady') {
+    MP.deadline = Date.now() + (m.ms || 2000); MP.w10 = MP.w5 = true;
+    mpLedPush('✅ All players ready. Round beginning', '#86efac', true);
+  } else if (m.t === 'readyFail') {
+    MP.ready = false; mpToast('Place a bet first, then tap READY', true); updateHUD();
   } else if (m.t === 'players') {
     mpAnimateOthers(MP.players, m.players || []);
     MP.players = m.players || [];
+    if (MP.phase === 'betting' && MP.seat >= 0) { const me = MP.players.find(function(x) { return x.seat === MP.seat; }); if (me) MP.ready = !!me.ready; }
     MP.n = m.n || MP.n;
     mpRender();
   } else if (m.t === 'seated') {
@@ -5965,7 +5977,8 @@ function mpOnBetting(m) {
   if (state.isDealing || MP.closing) { MP.pending = m; return; }
   MP.pending = null; mpWinnerClear();
   MP.phase = 'betting';
-  MP.deadline = m._t0 + (m.ms || 15000);
+  MP.deadline = m.ms > 0 ? m._t0 + m.ms : 0;   // no clock until somebody is ready
+  MP.ready = false; MP.w10 = MP.w5 = false;
   if (typeof m.shoeLeft === 'number') MP.shoeLeft = m.shoeLeft;
   hideHandRecapModal();
   clearSuspenseStyles();
@@ -5973,7 +5986,7 @@ function mpOnBetting(m) {
   if (state.balance < 5 && totalBet === 0) {
     state.balance = 1000;   // table rebuy so nobody gets stuck on an empty stack
   }
-  setBanner(MP.seat < 0 ? 'TAP AN OPEN SEAT TO SIT DOWN' : 'PLACE YOUR BETS • 15 SECONDS', true);
+  setBanner(MP.seat < 0 ? 'TAP AN OPEN SEAT TO SIT DOWN' : 'PLACE YOUR BETS • THEN TAP READY', true);
   MP.lastSent = null;
   updateHUD();
   mpRender();
@@ -6233,43 +6246,64 @@ function mpTick() {
   if (!MP.active) return;
   mpBoard();
   const stg = document.getElementById('mp-stage'); if (stg) stg.classList.toggle('dealing', !!state.isDealing);
-  if (MP.phase === 'betting' && MP.deadline - Date.now() <= 300) {
+  if (MP.phase === 'betting' && MP.deadline > 0 && MP.deadline - Date.now() <= 300) {
     MP.phase = 'closing';    // stop accepting chips just before the server closes the window
     if (MP.seat >= 0) setBanner('BETS CLOSED • DEALING…', true);
   }
   if (MP.toast && Date.now() >= MP.toastUntil) mpRenderLabel();
   const timer = document.getElementById('mp-timer');
   if (MP.phase === 'betting') {
-    const s = mpSecsLeft();
-    timer.textContent = s;
-    timer.classList.toggle('urgent', s <= 5);
-    // gentle heads-up for seated players: a thin bar drains along the top edge and the banner counts down
-    const bar = document.getElementById('mp-bar'), warn = MP.seat >= 0 && s <= 5 && s > 0;
+    const run = MP.deadline > 0, s = run ? mpSecsLeft() : 0;
+    timer.textContent = run ? s : '--';
+    timer.classList.toggle('urgent', run && s <= 5);
+    // heads-up: warnings scroll along the table's message line; a thin bar also drains along the top edge for the last 5 seconds
+    const bar = document.getElementById('mp-bar'), warn = run && MP.seat >= 0 && s <= 5 && s > 0;
     bar.classList.toggle('on', warn);
     bar.style.transform = 'scaleX(' + (warn ? Math.max(0, Math.min(1, (MP.deadline - Date.now()) / 5000)) : 0) + ')';
-    if (warn && MP.warnS !== s) { MP.warnS = s; setBanner('⏳ BETS CLOSE IN ' + s, true); }
-    if (!warn) MP.warnS = null;
+    if (run && s <= 10 && s > 5 && !MP.w10) { MP.w10 = true; mpLedPush('⏳ Round starts in 10 seconds', '#7dd3fc', true); }
+    if (run && s <= 5 && s > 0 && !MP.w5) { MP.w5 = true; mpLedPush('⏳ Round starts in 5 seconds — last chance to be ready', '#fca5a5', true); }
   } else {
     const bar = document.getElementById('mp-bar'); bar.classList.remove('on'); MP.warnS = null;
     timer.textContent = MP.phase === 'idle' ? '--' : '🎴';
     timer.classList.remove('urgent');
   }
-  const btn = document.getElementById('btn-deal');
-  if (btn) { btn.disabled = true; btn.textContent = mpDealLabel(); }
+  mpSyncDeal();
+}
+
+// The big lower-right button is the READY button at the table.
+function mpMyBetTotal() { return Object.keys(state.bets).reduce(function(a, k) { return a + (k !== 'progressive' ? state.bets[k] : 0); }, 0); }
+function mpSyncDeal() {
+  const btn = document.getElementById('btn-deal'); if (!btn) return;
+  const can = MP.connected && MP.seat >= 0 && MP.phase === 'betting' && !MP.ready && mpMyBetTotal() > 0;
+  btn.disabled = !can;
+  btn.textContent = mpDealLabel();
+  btn.style.background = MP.ready && MP.phase === 'betting' ? 'linear-gradient(#34d399,#059669)' : '';
+  btn.style.color = MP.ready && MP.phase === 'betting' ? '#fff' : '';
+  btn.style.opacity = MP.ready && MP.phase === 'betting' ? '.9' : '';
+}
+function mpReadyClick() {
+  if (MP.phase !== 'betting' || MP.seat < 0 || MP.ready || mpMyBetTotal() <= 0) return;
+  clearTimeout(MP.betTimer);
+  const bets = {}; Object.keys(state.bets).forEach(function(k) { if (state.bets[k] > 0 && k !== 'progressive') bets[k] = state.bets[k]; });
+  mpSend({ t: 'bet', bets: bets, balance: state.balance });
+  MP.lastSent = JSON.stringify(state.bets) + '|' + state.balance.toFixed(2);
+  mpSend({ t: 'ready' });
+  MP.ready = true;
+  try { sfx.playChipClink(); } catch (e) {}
+  setBanner('READY ✓ • BETS LOCKED', true);
+  updateHUD(); mpRender();
 }
 
 function mpDealLabel() {
   if (MP.connected && MP.seat < 0) return 'PICK A SEAT';
-  if (MP.phase === 'betting') return 'BET (' + mpSecsLeft() + ')';
+  if (MP.phase === 'betting') return MP.ready ? 'READY ✓' : (MP.deadline > 0 ? 'READY (' + mpSecsLeft() + ')' : 'READY');
   if (MP.phase === 'closing' || MP.phase === 'dealing') return 'DEALING…';
   if (MP.phase === 'results') return 'NEXT HAND…';
   return 'CONNECTING…';
 }
 
 function mpAfterHUD(totalBet) {
-  const btn = document.getElementById('btn-deal');
-  btn.disabled = true;
-  btn.textContent = mpDealLabel();
+  mpSyncDeal();
   if (!MP.connected || MP.seat < 0) return;
   const key = JSON.stringify(state.bets) + '|' + state.balance.toFixed(2);
   if (key === MP.lastSent) return;
@@ -6710,7 +6744,7 @@ function mpSeated(seat) {
   MP.lastSent = null;
   mpRender();
   mpCamera(true);
-  if (seat >= 0) setBanner(MP.phase === 'betting' ? 'PLACE YOUR BETS • 15 SECONDS' : 'YOU’RE AT SEAT ' + (seat + 1) + ' • NEXT ROUND YOU CAN BET', true);
+  if (seat >= 0) setBanner(MP.phase === 'betting' ? 'PLACE YOUR BETS • THEN TAP READY' : 'YOU’RE AT SEAT ' + (seat + 1) + ' • NEXT ROUND YOU CAN BET', true);
   updateHUD();
 }
 
@@ -6951,7 +6985,7 @@ function mpRender() {
       const col = document.createElement('div');
       const n = document.createElement('div'); n.className = 'n'; n.textContent = mine ? 'You' : p.name;
       const b = document.createElement('div'); b.className = 'b';
-      if (p.bet > 0) { b.textContent = '$' + mpShortMoney(p.bet); b.classList.add('bet'); }
+      if (p.bet > 0) { b.textContent = '$' + mpShortMoney(p.bet) + (p.ready && MP.phase === 'betting' ? ' ✓' : ''); b.classList.add('bet'); }
       else if (typeof p.net === 'number' && p.net !== 0 && MP.phase !== 'betting') {
         b.textContent = (p.net > 0 ? '+' : '-') + '$' + mpShortMoney(Math.abs(p.net)); b.classList.add(p.net > 0 ? 'win' : 'lose');
       } else if (MP.phase === 'betting') { b.textContent = 'betting…'; b.classList.add('think'); }
