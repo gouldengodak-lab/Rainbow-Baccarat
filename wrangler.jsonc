@@ -6,6 +6,9 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "GSHEET_WEBHOOK_URL": "https://script.google.com/macros/s/AKfycbzndbqFMgPzk_09f4DN4mj-EK8JsShLzt5cfsP98uYUpna_w3ixyqrVHnlyGuQI345q/exec"
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
