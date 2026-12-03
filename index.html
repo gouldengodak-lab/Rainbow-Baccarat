@@ -1343,7 +1343,34 @@
     #bet-progressive.mp-prog.on.bet-zone-dimmed{filter:none!important}
     @keyframes mpProgGlow{from{box-shadow:0 0 5px 1px rgba(255,255,255,.6),0 0 12px 3px rgba(210,210,225,.3)}
       to{box-shadow:0 0 8px 2px rgba(255,255,255,.85),0 0 18px 5px rgba(220,220,235,.4)}}
-  </style>
+  
+    /* ===== Choose Your Game: the table's black felt, gold border and rainbow (matches "Finding your table") ===== */
+    #mode-modal{background:radial-gradient(ellipse 75% 60% at 50% 45%,#2e2c29 0%,#232220 55%,#0d0c0b 100%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+    #mode-modal::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:var(--felt-grain,none);background-size:64px 64px;opacity:.5}
+    #mode-modal .mode-card{position:relative;background:#232220;border:2px solid #d9bc62;border-radius:22px;
+      box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 5px rgba(217,188,98,.18),0 18px 50px rgba(0,0,0,.7)}
+    #mode-modal .mode-card::before{content:'';position:absolute;inset:0;border-radius:20px;pointer-events:none;background-image:var(--felt-grain,none);background-size:64px 64px;opacity:.55}
+    #mode-modal .mode-card > *{position:relative}
+    #mode-modal .mode-head{background:none!important;border-bottom:1px solid rgba(217,188,98,.45);padding:18px 16px 14px}
+    #mode-modal .mode-arc{display:block;width:96px;height:52px;margin:0 auto 8px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+    #mode-modal .mode-kicker{color:#d9bc62;letter-spacing:.28em}
+    #mode-modal h2{background:linear-gradient(180deg,#fff3c4 0%,#e8cd7a 45%,#b8892c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      filter:drop-shadow(0 2px 2px rgba(0,0,0,.7));letter-spacing:.06em}
+    #mode-modal .mode-btn,#mode-modal .mode-btn.multi{background:rgba(0,0,0,.28)!important;border:1.5px solid rgba(217,188,98,.7)!important;box-shadow:inset 0 1px 0 rgba(255,243,196,.08)}
+    #mode-modal .mode-btn:hover,#mode-modal .mode-btn.multi:hover{background:rgba(217,188,98,.1)!important}
+    #mode-modal .mode-btn:active{border-color:#fff3c4!important}
+    #mode-modal .mode-btn .ico{width:36px;height:36px;flex:none}
+    #mode-modal .mode-btn .ttl{color:#e8cd7a}
+    #mode-modal .mode-btn .sub{color:#d6d0c2}
+
+    /* ===== the "what card is needed" sweat callout: the table's black felt with a gold border, above the spotlight dimmer ===== */
+    #mini-sweat-callout-box{position:relative;background:#232220!important;border:2px solid #d9bc62!important;opacity:1!important;
+      box-shadow:0 0 0 1px rgba(0,0,0,.65),0 0 0 4px rgba(217,188,98,.2),0 12px 32px rgba(0,0,0,.8),0 0 26px rgba(217,188,98,.35)!important}
+    #mini-sweat-callout-box::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:var(--felt-grain,none);background-size:64px 64px;opacity:.55}
+    #mini-sweat-callout-box > *{position:relative}
+    #mini-sweat-callout-title{color:#e8cd7a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+    #mini-sweat-callout-text{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+</style>
 <script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script><style>html:not(.rb-ready) body{visibility:hidden}html:not(.rb-ready){background:#05040a}</style>
 <script>setTimeout(function(){document.documentElement.classList.add('rb-ready')},10000)</script>   <!-- (safety net) -->
 </head>
@@ -1762,17 +1789,18 @@
   <div id="mode-modal" style="display:none">
     <div class="mode-card">
       <div class="mode-head">
+        <svg class="mode-arc" viewBox="0 0 120 64" aria-hidden="true"><path d="M4 62 A56 56 0 0 1 116 62" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><path d="M11 62 A49 49 0 0 1 109 62" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><path d="M18 62 A42 42 0 0 1 102 62" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round"/><path d="M25 62 A35 35 0 0 1 95 62" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round"/><path d="M32 62 A28 28 0 0 1 88 62" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/><path d="M39 62 A21 21 0 0 1 81 62" fill="none" stroke="#a855f7" stroke-width="5" stroke-linecap="round"/></svg>
         <div class="mode-kicker">Rainbow Baccarat</div>
         <h2>CHOOSE YOUR GAME</h2>
       </div>
       <div class="mode-body">
         <button id="btn-mode-single" type="button" class="mode-btn single">
-          <span class="ico">🎰</span>
-          <span><div class="ttl">Single Player</div><div class="sub">Play at your own pace. Global leaderboard and the Pot O' Gold progressive.</div></span>
+          <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#e8cd7a" stroke-width="3"/><circle cx="20" cy="20" r="5" fill="#e8cd7a"/></svg>
+          <span><div class="ttl">Single Player</div><div class="sub">Play by yourself, at your own pace. Pot O' Gold progressive included.</div></span>
         </button>
         <button id="btn-mode-multi" type="button" class="mode-btn multi">
-          <span class="ico">👥</span>
-          <span><div class="ttl">Multiplayer</div><div class="sub">Take a seat at a live table with up to 5 other players. 15 seconds to bet, then everyone is dealt the same cards. Play money.</div></span>
+          <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><circle cx="35.0" cy="24.0" r="3.6" fill="#e8cd7a"/><circle cx="32.1" cy="15.2" r="3.6" fill="#e8cd7a"/><circle cx="24.6" cy="9.7" r="3.6" fill="#e8cd7a"/><circle cx="15.4" cy="9.7" r="3.6" fill="#e8cd7a"/><circle cx="7.9" cy="15.2" r="3.6" fill="#e8cd7a"/><circle cx="5.0" cy="24.0" r="3.6" fill="#e8cd7a"/><circle cx="20" cy="27" r="4.5" fill="none" stroke="#e8cd7a" stroke-width="2.4"/></svg>
+          <span><div class="ttl">Multiplayer</div><div class="sub">Play at a live table with up to 5 other people. Pot O' Gold progressive included.</div></span>
         </button>
         <div id="mode-error"></div>
       </div>
@@ -1853,17 +1881,6 @@
           <div id="username-error" class="hidden text-[10px] font-bold text-red-400 mt-1">
             Please enter 2–18 characters (letters, numbers, spaces, or _).
           </div>
-        </div>
-
-        <!-- Pot O' Gold Real Cryptocurrency Prize Callout -->
-        <div class="rounded-2xl bg-gradient-to-br from-amber-950/65 via-yellow-950/40 to-purple-950/55 border border-amber-400/55 p-2.5 text-[10.5px] text-amber-100/95 space-y-1 shadow-[0_0_16px_rgba(255,186,11,0.18)]">
-          <div class="font-black text-amber-300 uppercase tracking-wide flex items-center gap-1">
-            <span>🪙</span>
-            <span>Real Litecoin (LTC) Jackpot Prize</span>
-          </div>
-          <p class="leading-snug text-zinc-200">
-            Place the <strong class="text-red-300">$1 Progressive</strong> side bet and hit the <strong class="text-amber-300">Pot O' Gold</strong> (4–4 Double Rainbow) to unlock a <strong class="text-emerald-300">real Litecoin (LTC) cryptocurrency prize</strong>—just enter your LTC wallet address when you win!
-          </p>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
@@ -1959,6 +1976,9 @@
 
   <!-- ===================================================================== -->
   <!-- HAND RECAP POPUP MODAL                                                -->
+
+  <!-- ===================================================================== -->
+  <!-- HAND RECAP POPUP MODAL                                                -->
   <!-- ===================================================================== -->
   <div id="recap-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
     <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1e1633] to-[#0e0d14] border-2 border-amber-400 shadow-[0_0_50px_rgba(255,186,11,0.45)] overflow-hidden animate-[chipPop_0.25s_ease-out]">
@@ -2000,86 +2020,6 @@
         </button>
         <button id="recap-btn-rebet" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase tracking-wide shadow-lg active:scale-95">
           Rebet & Deal
-        </button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- ===================================================================== -->
-  <!-- POT O' GOLD LITECOIN (LTC) PRIZE CLAIM MODAL                          -->
-  <!-- ===================================================================== -->
-  <div id="ltc-claim-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/88 backdrop-blur-md p-3">
-    <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1f1635] to-[#0d0c14] border-2 border-amber-400 shadow-[0_0_55px_rgba(255,186,11,0.55)] overflow-hidden animate-[chipPop_0.25s_ease-out]">
-      <div class="bg-gradient-to-r from-amber-500/30 via-yellow-500/20 to-amber-500/30 border-b border-amber-400/40 px-4 py-3 text-center">
-        <div class="text-[10px] font-black tracking-widest uppercase text-amber-300">🏆 POT O' GOLD JACKPOT HIT!</div>
-        <h2 class="text-lg font-black tracking-tight text-white mt-0.5">Litecoin (LTC) Prize Claim</h2>
-        <div class="text-xs font-mono font-black text-emerald-300 mt-0.5">Jackpot: <span id="ltc-jackpot-amount">$5,000.00</span></div>
-      </div>
-
-      <!-- STEP 1: Initial Offer / Refuse Prompt -->
-      <div id="ltc-step-offer" class="p-4 space-y-3 text-center">
-        <p class="text-xs text-zinc-200 leading-relaxed">
-          Congratulations on hitting the <strong class="text-amber-300">Pot O' Gold</strong>! Would you like to claim a <strong class="text-sky-300">Litecoin (LTC)</strong> cryptocurrency prize?
-        </p>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="ltc-btn-refuse" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
-            Refuse Prize
-          </button>
-          <button id="ltc-btn-accept" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
-            Claim LTC Prize
-          </button>
-        </div>
-      </div>
-
-      <!-- STEP 2: Enter & Validate LTC Address -->
-      <div id="ltc-step-input" class="hidden p-4 space-y-3">
-        <div class="space-y-1">
-          <label for="ltc-address-input" class="block text-[10px] font-black uppercase tracking-wider text-amber-300">
-            Enter Your Litecoin (LTC) Address
-          </label>
-          <input id="ltc-address-input" type="text" autocomplete="off" spellcheck="false" placeholder="ltc1q... or L... or M..." class="w-full rounded-xl bg-black/65 border border-amber-400/50 focus:border-amber-300 focus:outline-none px-3 py-2.5 text-xs font-mono text-white placeholder-zinc-500" />
-          <p class="text-[10px] text-zinc-400">Supports verified Mainnet Legacy (L...), P2SH (M.../3...), and Bech32 (ltc1...) addresses.</p>
-        </div>
-        <div id="ltc-validation-msg" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="ltc-btn-back-offer" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
-            Back
-          </button>
-          <button id="ltc-btn-review" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
-            Verify Address →
-          </button>
-        </div>
-      </div>
-
-      <!-- STEP 3: Final Address Confirmation -->
-      <div id="ltc-step-confirm" class="hidden p-4 space-y-3">
-        <div class="rounded-2xl bg-black/60 border border-emerald-400/45 p-3 space-y-1.5">
-          <div class="flex items-center justify-between text-[10px] font-bold uppercase text-emerald-300">
-            <span>Verified LTC Address</span>
-            <span id="ltc-confirm-type" class="bg-emerald-950 border border-emerald-400/40 px-1.5 py-0.5 rounded text-[9px]">Bech32</span>
-          </div>
-          <div id="ltc-confirm-address" class="text-xs font-mono font-bold text-white break-all select-all bg-black/50 rounded-lg p-2 border border-white/10"></div>
-        </div>
-        <div class="rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-[10.5px] text-amber-200 leading-snug">
-          ⚠️ Cryptocurrency transfers are irreversible. Please confirm this is your exact Litecoin address before submitting.
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="ltc-btn-back-input" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
-            Edit Address
-          </button>
-          <button id="ltc-btn-confirm" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-black text-xs font-black uppercase shadow-lg active:scale-95">
-            Confirm &amp; Claim
-          </button>
-        </div>
-      </div>
-
-      <!-- STEP 4: Submission Receipt -->
-      <div id="ltc-step-done" class="hidden p-4 space-y-3 text-center">
-        <div id="ltc-done-status" class="text-xs font-bold text-emerald-300 leading-relaxed"></div>
-        <div id="ltc-done-address" class="text-[10.5px] font-mono text-zinc-300 break-all bg-black/50 rounded-xl p-2 border border-white/10"></div>
-        <button id="ltc-btn-done" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
-          Return to Table
         </button>
       </div>
     </div>
@@ -3342,7 +3282,6 @@ function syncProgressiveHitToCloud(wonAmount, resetAmount) {
 }
 
 
-// Paste your Discord channel Webhook URL below to receive instant LTC claim alerts:
 // Same-origin Worker routes /api/deal and /api/claim. The Discord webhook lives only on the server.
 const GAME_API = '/api';
 // Google Apps Script web app that appends each settled hand to a Google Sheet.
@@ -3386,8 +3325,6 @@ window.addEventListener('pagehide', function() {
   if (!serverShoeToken || MP.active || !navigator.sendBeacon) return;
   try { navigator.sendBeacon(GAME_API + '/deal/release', JSON.stringify({ token: serverShoeToken })); } catch (e) {}
 });
-const LOCAL_LTC_CLAIMS_KEY = 'rb_ltc_claims_v1';
-let pendingLtcClaimContext = null;
 
 function sha256Bytes(bytes) {
   const K = [
@@ -3471,156 +3408,6 @@ function bech32Polymod(values) {
     }
   }
   return chk;
-}
-
-function validateLitecoinAddress(rawInput) {
-  const addr = String(rawInput || '').trim();
-  if (!addr) return { valid: false, error: 'Please enter a Litecoin address.' };
-  if (addr.length < 26 || addr.length > 90) {
-    return { valid: false, error: 'Address length is invalid for Litecoin.' };
-  }
-
-  // Bech32 / Bech32m (ltc1...)
-  const lower = addr.toLowerCase();
-  if (lower.startsWith('ltc1')) {
-    if (addr !== lower && addr !== addr.toUpperCase()) {
-      return { valid: false, error: 'Mixed-case Bech32 addresses are invalid.' };
-    }
-    const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-    const dataPart = lower.slice(4);
-    if (dataPart.length < 7) return { valid: false, error: 'Bech32 address is too short.' };
-    const data = [];
-    for (let i = 0; i < dataPart.length; i++) {
-      const idx = CHARSET.indexOf(dataPart[i]);
-      if (idx < 0) return { valid: false, error: 'Bech32 address contains invalid characters.' };
-      data.push(idx);
-    }
-    const hrpExpanded = [108 >> 5, 116 >> 5, 99 >> 5, 0, 108 & 31, 116 & 31, 99 & 31];
-    const polymod = bech32Polymod(hrpExpanded.concat(data));
-    const witnessVer = data[0];
-    const expectedConst = witnessVer === 0 ? 1 : 0x2bc830a3;
-    if (polymod !== expectedConst) {
-      return { valid: false, error: 'Invalid Litecoin Bech32 checksum. Check for typos.' };
-    }
-    const progLen5Bit = data.length - 7;
-    if (witnessVer === 0 && progLen5Bit !== 32 && progLen5Bit !== 52) {
-      return { valid: false, error: 'Invalid SegWit v0 witness program length.' };
-    }
-    if (witnessVer === 1 && progLen5Bit !== 52) {
-      return { valid: false, error: 'Invalid Taproot witness program length.' };
-    }
-    return {
-      valid: true,
-      address: lower,
-      type: witnessVer === 0 ? 'Native SegWit (Bech32)' : 'Taproot (Bech32m)'
-    };
-  }
-
-  // Legacy P2PKH (L...) or P2SH (M... / 3...)
-  if (!/^[LM3][1-9A-HJ-NP-Za-km-z]+$/.test(addr)) {
-    return { valid: false, error: 'Must start with ltc1 (SegWit), L (Legacy), or M / 3 (P2SH).' };
-  }
-  const decoded = decodeBase58(addr);
-  if (!decoded || decoded.length !== 25) {
-    return { valid: false, error: 'Invalid Base58Check length for Litecoin.' };
-  }
-  const version = decoded[0];
-  if (version !== 48 && version !== 50 && version !== 5) {
-    return { valid: false, error: 'Unsupported Litecoin address version.' };
-  }
-  const payload = decoded.slice(0, 21);
-  const checksum = decoded.slice(21);
-  const hash = sha256Bytes(sha256Bytes(payload));
-  for (let i = 0; i < 4; i++) {
-    if (checksum[i] !== hash[i]) {
-      return { valid: false, error: 'Invalid Litecoin Base58Check checksum. Check for typos.' };
-    }
-  }
-  const typeLabel = version === 48 ? 'Legacy P2PKH (L)' : 'P2SH (M/3)';
-  return { valid: true, address: addr, type: typeLabel };
-}
-
-function showLtcModalStep(stepId) {
-  ['ltc-step-offer', 'ltc-step-input', 'ltc-step-confirm', 'ltc-step-done'].forEach(function(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('hidden', id !== stepId);
-  });
-}
-
-function openLtcPrizeClaimModal(outcome, ticket) {
-  pendingLtcClaimContext = {
-    ticket: ticket,
-    jackpotAmount: Number(outcome.jackpotWonAmount || 5000),
-    pScore: outcome.pScore,
-    bScore: outcome.bScore,
-    playerCards: state.playerHand.slice(),
-    bankerCards: state.bankerHand.slice(),
-    validatedAddress: '',
-    addressType: ''
-  };
-  document.getElementById('ltc-jackpot-amount').textContent = formatMoney(pendingLtcClaimContext.jackpotAmount);
-  document.getElementById('ltc-address-input').value = '';
-  const msgEl = document.getElementById('ltc-validation-msg');
-  msgEl.className = 'hidden rounded-xl px-3 py-2 text-[11px] font-bold';
-  msgEl.textContent = '';
-  showLtcModalStep('ltc-step-offer');
-
-  const modal = document.getElementById('ltc-claim-modal');
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-}
-
-function closeLtcPrizeClaimModal() {
-  const modal = document.getElementById('ltc-claim-modal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-}
-
-async function submitLtcPrizeClaim() {
-  if (!pendingLtcClaimContext || !pendingLtcClaimContext.validatedAddress) return;
-  const confirmBtn = document.getElementById('ltc-btn-confirm');
-  confirmBtn.disabled = true;
-  confirmBtn.textContent = 'Submitting...';
-
-  const payload = {
-    playerId: state.playerDocId || getOrCreateLocalPlayerId(),
-    username: state.username || 'GuestPlayer',
-    ltcAddress: pendingLtcClaimContext.validatedAddress,
-    addressType: pendingLtcClaimContext.addressType,
-    jackpotAmount: pendingLtcClaimContext.jackpotAmount,
-    playerCards: pendingLtcClaimContext.playerCards,
-    bankerCards: pendingLtcClaimContext.bankerCards,
-    claimedAt: new Date().toISOString()
-  };
-
-  try {
-    const existing = JSON.parse(window.localStorage.getItem(LOCAL_LTC_CLAIMS_KEY) || '[]');
-    existing.unshift(payload);
-    window.localStorage.setItem(LOCAL_LTC_CLAIMS_KEY, JSON.stringify(existing.slice(0, 20)));
-  } catch (e) {}
-
-  let synced = false;
-  try {
-    const res = await fetch(GAME_API + '/claim', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ticket: pendingLtcClaimContext.ticket,
-        hand: { player: payload.playerCards, banker: payload.bankerCards },
-        address: payload.ltcAddress, username: payload.username, playerId: payload.playerId
-      })
-    });
-    synced = res.ok;
-  } catch (e) {}
-
-  confirmBtn.disabled = false;
-  confirmBtn.textContent = 'Confirm & Claim';
-
-  const statusEl = document.getElementById('ltc-done-status');
-  statusEl.textContent = synced
-    ? '✅ Your Litecoin prize claim has been submitted! Payout will be sent manually after verification.'
-    : '⚠️ Claim could not be verified by the server (already claimed, expired, or offline). Your address was saved on this device only.';
-  document.getElementById('ltc-done-address').textContent = payload.ltcAddress;
-  showLtcModalStep('ltc-step-done');
 }
 
 const VISIT_ENDPOINTS = [
@@ -5744,6 +5531,7 @@ function settleAndShowRecap(isMiniRainbow) {
     // Watching only: nothing to settle.
     state.isDealing = false;
     serverPacket = null; serverTicket = null;
+    clearSuspenseStyles();
     updateHUD();
     setBanner('HAND COMPLETE • NEXT BETTING ROUND SOON', false);
     mpRoundDone(0);
@@ -5846,14 +5634,8 @@ function settleAndShowRecap(isMiniRainbow) {
   const claimTicket = serverTicket;
   serverPacket = null; serverTicket = null;
   setTimeout(function() {
+    clearSuspenseStyles();   // the hand is over: no sweat glow, dimming or callout left on the felt for the next bets
     showHandRecapModal(outcome);
-    if (outcome.jackpotWonAmount > 0) {
-      if (claimTicket) {
-        openLtcPrizeClaimModal(outcome, claimTicket);
-      } else {
-        setBanner('JACKPOT HIT IN PRACTICE MODE — NO PRIZE (server unavailable)', false);
-      }
-    }
   }, MP.active ? 1500 : 550);   // multiplayer: let the winning hand slide / TIE land before the pop-up
 }
 
@@ -5931,6 +5713,7 @@ function showHandRecapModal(data) {
 }
 
 function hideHandRecapModal() {
+  if (!state.isDealing) clearSuspenseStyles();
   const modal = document.getElementById('recap-modal');
   modal.classList.add('hidden');
   modal.classList.remove('flex');
@@ -6455,41 +6238,6 @@ function initApp() {
   });
 
 
-  document.getElementById('ltc-btn-refuse').addEventListener('click', function() {
-    closeLtcPrizeClaimModal();
-  });
-  document.getElementById('ltc-btn-accept').addEventListener('click', function() {
-    showLtcModalStep('ltc-step-input');
-    document.getElementById('ltc-address-input').focus();
-  });
-  document.getElementById('ltc-btn-back-offer').addEventListener('click', function() {
-    showLtcModalStep('ltc-step-offer');
-  });
-  document.getElementById('ltc-btn-review').addEventListener('click', function() {
-    const raw = document.getElementById('ltc-address-input').value;
-    const check = validateLitecoinAddress(raw);
-    const msgEl = document.getElementById('ltc-validation-msg');
-    if (!check.valid) {
-      msgEl.className = 'rounded-xl px-3 py-2 text-[11px] font-bold bg-red-950/80 border border-red-400/50 text-red-200';
-      msgEl.textContent = '✕ ' + check.error;
-      return;
-    }
-    msgEl.className = 'hidden rounded-xl px-3 py-2 text-[11px] font-bold';
-    pendingLtcClaimContext.validatedAddress = check.address;
-    pendingLtcClaimContext.addressType = check.type;
-    document.getElementById('ltc-confirm-type').textContent = check.type;
-    document.getElementById('ltc-confirm-address').textContent = check.address;
-    showLtcModalStep('ltc-step-confirm');
-  });
-  document.getElementById('ltc-btn-back-input').addEventListener('click', function() {
-    showLtcModalStep('ltc-step-input');
-  });
-  document.getElementById('ltc-btn-confirm').addEventListener('click', function() {
-    submitLtcPrizeClaim();
-  });
-  document.getElementById('ltc-btn-done').addEventListener('click', function() {
-    closeLtcPrizeClaimModal();
-  });
 
   document.getElementById('recap-btn-new').addEventListener('click', function() {
     hideHandRecapModal();
@@ -9859,6 +9607,24 @@ if (document.readyState === 'loading') {
 } else {
   initApp();
 }
+})();
+</script>
+
+<script>
+// The sweat callout lives in the top half, which is stacked under the spotlight dimmer, so it came out dimmed.
+// While it shows (single player), it's lifted to the top level and placed over the same spot, above the dimmer.
+(function () {
+  var c = document.getElementById('mini-sweat-callout'); if (!c) return;
+  var home = c.parentElement;
+  function place() {
+    if (c.classList.contains('hidden') || document.body.classList.contains('mp-mode')) return;
+    if (c.parentElement !== document.body) document.body.appendChild(c);
+    var r = home.getBoundingClientRect();
+    c.style.position = 'fixed'; c.style.zIndex = '40';
+    c.style.left = (r.left + r.width / 2).toFixed(1) + 'px'; c.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
+  }
+  new MutationObserver(place).observe(c, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', place);
 })();
 </script>
 </body>
