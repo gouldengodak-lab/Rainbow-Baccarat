@@ -1126,6 +1126,101 @@ class MPTable {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Past-shoe backfill. Every table shoe's full card order is in the sheet's "Shoes" tab (SHOE_CREATED rows), and
+// "Shoe Summary" says which shoes finished and how many hands each dealt. There are no player decisions, so replaying
+// the order through the drawing rules (planShoe) gives back every hand exactly as it was dealt. The replayed shoes
+// go into the same history the Shoe Stats panel reads. Needs 'Shoes' in the Apps Script's EXPORT_TABS.
+// ---------------------------------------------------------------------------
+async function sheetExportAll(env, tab, limit) {
+  const base = env.GSHEET_WEBHOOK_URL + (env.GSHEET_WEBHOOK_URL.indexOf('?') < 0 ? '?' : '&') + 'action=export&key=' + encodeURIComponent(env.STATS_KEY) + '&tab=' + encodeURIComponent(tab);
+  const out = []; let headers = null, offset = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    const page = await fetch(base + '&offset=' + offset + '&limit=' + limit, { redirect: 'follow' }).then(function (r) { return r.json(); });
+    if (!page || page.ok === false) throw new Error((page && page.error) || ('could not read the ' + tab + ' tab'));
+    if (!headers) headers = page.headers || [];
+    const rows = page.rows || [];
+    rows.forEach(function (r) { const o = {}; headers.forEach(function (h, i) { o[h] = r[i]; }); out.push(o); });
+    offset += rows.length;
+    if (!rows.length || offset >= (page.total || 0)) break;
+  }
+  return out;
+}
+function shoeReplayHands(cardOrder, firstPlay, handsDealt) {
+  const codes = [];
+  String(cardOrder || '').split(' ').forEach(function (s) {
+    const i = s.indexOf(':'); if (i < 0) return;
+    const pos = Number(s.slice(0, i)), code = s.slice(i + 1);
+    if (pos > 0 && /^[RBYG][A2-9TJQK]$/.test(code)) codes[pos - 1] = code;
+  });
+  if (codes.length < 100 || codes.some(function (c) { return !c; })) return null;
+  const start = Number(firstPlay) > 1 ? Number(firstPlay) - 1 : 1 + (mpCodeCard(codes[0]).points === 1 ? 1 : 10);
+  let hands = planShoe(codes, start).hands.map(function (h) {
+    return h.positions.split(' ').map(function (p) { return codes[Number(p) - 1]; }).join('');
+  });
+  if (handsDealt != null && handsDealt !== '' && Number.isFinite(Number(handsDealt))) hands = hands.slice(0, Number(handsDealt));
+  return hands;
+}
+async function shoeBackfill(hub, force) {
+  const env = hub.env, store = hub.state.storage;
+  if (hub.backfillRunning) return hub.backfillStatus || { running: true };
+  const prev = await store.get('backfill:shoes');
+  if (prev && prev.done && !force) return prev;
+  if (!env.GSHEET_WEBHOOK_URL || !env.STATS_KEY) return { done: false, error: 'needs GSHEET_WEBHOOK_URL and STATS_KEY (same as EXPORT_KEY in the Apps Script)' };
+  hub.backfillRunning = true;
+  const status = { done: false, started: Date.now() };
+  hub.backfillStatus = status;
+  try {
+    const summary = await sheetExportAll(env, 'Shoe Summary', 1500);
+    const finished = {};
+    summary.forEach(function (r) {
+      if (!r.shoeId) return;
+      if (r.eventType && String(r.eventType) !== 'SHOE_COMPLETED') return;
+      finished[String(r.shoeId)] = { hands: r.handsDealt, done: Date.parse(r.shoeCompletedAt) || 0 };
+    });
+    const created = (await sheetExportAll(env, 'Shoes', 150)).filter(function (r) {
+      return String(r.eventType) === 'SHOE_CREATED' && /^Table-\d+$/.test(String(r.tableId)) && r.cardOrder && r.shoeId;
+    });
+    // a shoe with no summary row still counts as finished when the next shoe at its table was opened because it hit the cut card
+    const byTable = {};
+    created.forEach(function (r) { const id = Number(String(r.tableId).slice(6)); (byTable[id] = byTable[id] || []).push(r); });
+    const live = new Set();
+    hub.savedShoes.forEach(function (s) { if (s && s.id) live.add(s.id); });
+    hub.tables.forEach(function (t) { if (t.shoeRec) live.add(t.shoeRec.id); });
+    let added = 0, skipped = 0, bad = 0;
+    for (const id of Object.keys(byTable)) {
+      const rows = byTable[id].sort(function (a, b) { return (Date.parse(a.shoeCreatedAt) || 0) - (Date.parse(b.shoeCreatedAt) || 0); });
+      const tid = Number(id);
+      const list = (hub.shoeHist.get(tid) || []).slice();
+      const have = new Set(list.map(function (s) { return s.id; }));
+      rows.forEach(function (r, i) {
+        const sid = String(r.shoeId);
+        if (have.has(sid) || live.has(sid)) { skipped++; return; }
+        let fin = finished[sid];
+        const next = rows[i + 1];
+        if (!fin && next && /cut/i.test(String(next.reason || ''))) fin = { hands: null, done: Date.parse(next.shoeCreatedAt) || 0 };
+        if (!fin) { skipped++; return; }
+        const hands = shoeReplayHands(r.cardOrder, r.firstPlayPosition, fin.hands);
+        if (!hands) { bad++; return; }
+        if (!hands.length) { skipped++; return; }
+        list.push({ no: Number(r.shoeNo) || 0, id: sid, done: fin.done || Date.parse(r.shoeCreatedAt) || 0, hands: hands, replayed: true });
+        have.add(sid); added++;
+      });
+      list.sort(function (a, b) { return (a.done || 0) - (b.done || 0); });
+      while (list.length > MP_SHOE_HIST_MAX) list.shift();
+      hub.shoeHist.set(tid, list);
+      await store.put('shist:' + tid, list);
+    }
+    Object.assign(status, { done: true, finished: Date.now(), shoesInSheet: created.length, completedInSummary: Object.keys(finished).length, added: added, skipped: skipped, unreadable: bad });
+    await store.put('backfill:shoes', status);
+    hub.tables.forEach(function (t) { t.broadcast({ t: 'shoes', table: t.id, list: hub.shoeHist.get(t.id) || [] }); });
+  } catch (e) {
+    status.error = String(e && e.message || e);
+    await store.put('backfill:shoes', status);
+  } finally { hub.backfillRunning = false; }
+  return status;
+}
+
 /** Puts a new connection at the first table that has room (a new table when all are full). */
 function mpJoinTable(hub, conn, name) {
   let table = hub.tables.find(function (t) { return !t.full; });
@@ -1145,7 +1240,9 @@ function mpHandleMessage(hub, conn, msg) {
   if (msg.t === 'hello') { if (!conn.player) mpJoinTable(hub, conn, mpCleanName(msg.name)); return; }
   const p = conn.player, t = conn.table;
   if (!p) return;
-  if (msg.t === 'shoes') { t.tell(p, { t: 'shoes', table: t.id, list: (hub.shoeHist && hub.shoeHist.get(t.id)) || [] }); return; }
+  if (msg.t === 'shoes') {
+    if (!(Date.now() - (hub.backfillTried || 0) < 10 * 60 * 1000)) { hub.backfillTried = Date.now(); shoeBackfill(hub, false).catch(function () {}); }   // once done it's a no-op
+    t.tell(p, { t: 'shoes', table: t.id, list: (hub.shoeHist && hub.shoeHist.get(t.id)) || [] }); return; }
   if (msg.t === 'sit') t.sit(p, msg.seat);
   else if (msg.t === 'stand') t.stand(p);
   else if (msg.t === 'name') { p.name = mpCleanName(msg.name); t.broadcastRoster(); }
@@ -1754,6 +1851,12 @@ export class TableHub {
       }
       return new Response(JSON.stringify(botStatus(this.hub)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
+    if (url.pathname === '/hub/backfill') {   // the worker only forwards a rerun after checking the key
+      const force = url.searchParams.get('run') === '1';
+      const st = force ? await shoeBackfill(this.hub, true) : ((await this.hub.state.storage.get('backfill:shoes')) || { done: false, note: 'not run yet' });
+      const per = {}; this.hub.shoeHist.forEach(function (l, id) { per['Table-' + id] = l.length; });
+      return new Response(JSON.stringify(Object.assign({}, st, { history: per }), null, 1), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/health') {
       const players = this.hub.tables.reduce(function (n, t) { return n + t.members.size; }, 0);
       return new Response(JSON.stringify({ ok: true, tables: this.hub.tables.length, players: players }), { headers: { 'Content-Type': 'application/json' } });
@@ -2058,6 +2161,15 @@ export default {
     // Needs the STATS_KEY secret, and the same key set as EXPORT_KEY in the Apps Script (it reads the sheet back to us).
     // ---- Owner-only: check the stats against the sheet. Reads the whole Continuous_Log back and counts every hand in it,
     // why any HAND_SETTLED row can't be read by the importer, and how that compares with what the stats hold. Read-only.
+    // Owner-only: replay every past table shoe from its saved card order into the Shoe Stats history.
+    // /api/shoes/backfill?key=STATS_KEY (or BOT_KEY) shows the last run; add &run=1 to run it again.
+    if (url.pathname === "/api/shoes/backfill" && request.method === "GET") {
+      const key = url.searchParams.get("key") || "";
+      const ok = (env.STATS_KEY && key === env.STATS_KEY) || (await botKeyOk(env, key));
+      if (!ok || !env.TABLES) return new Response("Not Found", { status: 404 });
+      const r = await env.TABLES.get(env.TABLES.idFromName("hub")).fetch("https://hub/hub/backfill" + (url.searchParams.get("run") === "1" ? "?run=1" : ""));
+      return new Response(await r.text(), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/api/stats/audit" && request.method === "GET") {
       const json = (obj, status = 200) => new Response(JSON.stringify(obj, null, 1), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
       if (!env.STATS_KEY || (url.searchParams.get("key") || "") !== env.STATS_KEY) return json({ error: "key required" }, 401);
