@@ -14,3 +14,4 @@ for (const name of ['game', 'menu']) {
   writeFileSync(`js/${name}.js`, '// Built from src/' + name + '.ts by tools/build.mjs — edit the .ts file, not this one.\n' + out.code);
   console.log(`js/${name}.js`, out.code.length, 'bytes');
 }
+execFileSync('python3', ['tools/inline.py', 'index.html'], { stdio: 'inherit' });   // the live page is one self-contained file (separate files crash iPhones)
