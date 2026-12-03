@@ -639,7 +639,7 @@
     .mp-tilt{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;transform-origin:0 0;transition:transform .9s cubic-bezier(.45,.05,.2,1)}
     #mp-tilt-fx{z-index:5;pointer-events:none}
     /* table view as a real table: the furniture around the tilted felt (fades away while zooming to a seat) */
-    #mp-scene .mp-brail{position:absolute;background:repeating-linear-gradient(178deg,#3a3b40 0 9px,#2a2b2f 9px 15px,#45464c 15px 19px,#323338 19px 31px);border-radius:0 0 6px 6px}
+    #mp-scene .mp-brail{position:absolute;background:linear-gradient(0deg,#4a3828,#9a8466 45%,#6b5640 80%,#2e2219);border-radius:240px 240px 0 0}
     #mp-scene .mp-ledge-sh{position:absolute;height:26px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
     #mp-scene .mp-plate{clip-path:inset(320px 0 0 0)}
     #mp-stage.gl.ov .mp-brail{visibility:hidden}
@@ -763,8 +763,8 @@
     #mp-connecting .d i:nth-child(2){animation-delay:.15s} #mp-connecting .d i:nth-child(3){animation-delay:.3s}
     @keyframes mpConnDot{0%,100%{opacity:.25}50%{opacity:1}}
     /* tray credit / table fill notice, over the dealer's tray (table units) */
-    #mp-stage.ov .mp-trayfx{top:112px}   /* over the tray as table view stands it up */
-    .mp-trayfx{position:absolute;left:1129px;top:154px;width:780px;padding:26px 0 30px;border-radius:40px;z-index:30;pointer-events:none;text-align:center;
+    #mp-stage.ov .mp-trayfx{top:330px}   /* over the tray as table view stands it up */
+    .mp-trayfx{position:absolute;left:1129px;top:372px;width:780px;padding:26px 0 30px;border-radius:40px;z-index:30;pointer-events:none;text-align:center;
       background:rgba(10,14,34,.86);border:5px solid #fbbf24;box-shadow:0 0 0 4px rgba(0,0,0,.4),0 0 40px rgba(251,191,36,.55);animation:mpTrayFx 2.2s ease-in-out both}
     .mp-trayfx .tx{font:900 64px Inter,sans-serif;letter-spacing:.08em;color:#fde68a;text-shadow:0 4px 0 rgba(0,0,0,.6)}
     .mp-trayfx .dots{display:flex;gap:22px;justify-content:center;margin-top:14px}

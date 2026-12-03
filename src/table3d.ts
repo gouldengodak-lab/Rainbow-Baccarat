@@ -5,33 +5,48 @@
 // Built by tools/build.mjs into js/table3d.js, which sets window.RB3D (game.ts falls back to its flat drawing without it).
 import {
   WebGLRenderer, Scene, Camera, Group, Mesh, InstancedMesh, BufferGeometry, Float32BufferAttribute, LatheGeometry,
-  TubeGeometry, SphereGeometry, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, CanvasTexture,
+  TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, PMREMGenerator, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, CanvasTexture,
   TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight,
   DirectionalLight, PointLight, ACESFilmicToneMapping, Shape, ShapeGeometry, DoubleSide
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 type T3 = { A: number; P: number; PX: number; PY: number; R: number; CY: number; TOP: number; SIDE: number; BAND: number; FLOOR: number };
 type Cam = { A: number; k: number; tx: number; ty: number; W: number; H: number };
 type Floor = { back: number; near: number; front: number; half: number; tile: number; carpet: string };
-type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor; brail?: string; brailW?: number };
+type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor; plate?: string };
 
 let renderer: WebGLRenderer = null, scene: Scene, camera: Camera, root: Group, built = '', failed = false;
-let railMat: MeshStandardMaterial, brailMat: MeshStandardMaterial = null, carpetTex: Texture = null, carpetUrl = '', last: Opts = null;
+let railMat: MeshStandardMaterial, carpetTex: Texture = null, carpetUrl = '', last: Opts = null;
 const floorMats: { carpet: MeshBasicMaterial; haze: MeshBasicMaterial } = { carpet: null, haze: null };
 
-// the rail's outer edge, pulled in by `inset` (same points as mp3dRim in game.ts)
+// The rail's outer edge, pulled in by `inset`: a closed D, as a real table is built. The front is the half circle and
+// straight sides (as mp3dRim in game.ts); the rail then turns round two rounded back corners and runs straight along
+// the dealer's side, behind the felt's back edge. Starts and ends in the middle of the back.
+const FELT_BACK = 320, RAIL_W = 165, CORNER = 240;   // felt's back edge (the rail's inner edge there); rail width; outer corner radius
 function rim(T: T3, inset: number): number[][] {
-  const r = T.R - inset, pts: number[][] = [];
-  for (let y = T.TOP + 26; y < T.CY; y += 60) pts.push([T.PX - r, y]);
+  const r = T.R - inset, yb = FELT_BACK - RAIL_W + inset, rc = CORNER - inset, pts: number[][] = [];
+  const xl = T.PX - r, xr = T.PX + r, step = 60;
+  for (let x = T.PX; x > xl + rc; x -= step) pts.push([x, yb]);
+  for (let i = 0; i <= 10; i++) { const t = -Math.PI / 2 - i * Math.PI / 2 / 10; pts.push([xl + rc + rc * Math.cos(t), yb + rc + rc * Math.sin(t)]); }
+  for (let y = yb + rc + step; y < T.CY; y += step) pts.push([xl, y]);
   for (let i = 0; i <= 72; i++) { const t = Math.PI - i * Math.PI / 72; pts.push([T.PX + r * Math.cos(t), T.CY + r * Math.sin(t)]); }
-  for (let y = T.CY - 60; y > T.TOP + 26; y -= 60) pts.push([T.PX + r, y]);
-  pts.push([T.PX + r, T.TOP + 26]);
+  for (let y = T.CY - step; y > yb + rc; y -= step) pts.push([xr, y]);
+  for (let i = 0; i <= 10; i++) { const t = 0 - i * Math.PI / 2 / 10; pts.push([xr - rc + rc * Math.cos(t), yb + rc + rc * Math.sin(t)]); }
+  for (let x = xr - rc - step; x > T.PX; x -= step) pts.push([x, yb]);
+  pts.push([T.PX, yb]);
   return pts;
 }
 // a skin round the table's edge: one ring of the rim per [inset, z] step of `prof`, stitched together
-function edgeSkin(T: T3, prof: number[][]): BufferGeometry {
+function edgeSkin(T: T3, prof: number[][], vs?: number[], tile?: number): BufferGeometry {
   const rings = prof.map(function(p) { return rim(T, p[0]).map(function(q) { return [q[0], q[1], p[1]]; }); });
   const n = rings[0].length, pos: number[] = [], idx: number[] = [];
+  if (vs) {   // u: distance round the middle of the rail top, in tiles
+    const mid = rim(T, RAIL_W / 2), uv: number[] = [], us = [0];
+    for (let i = 1; i < n; i++) us.push(us[i - 1] + Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]));
+    rings.forEach(function(r, j) { for (let i = 0; i < n; i++) uv.push(us[i] / tile, vs[j]); });
+    (rings as any).uv = uv;
+  }
   rings.forEach(function(r) { r.forEach(function(q) { pos.push(q[0], q[1], q[2]); }); });
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
@@ -39,6 +54,7 @@ function edgeSkin(T: T3, prof: number[][]): BufferGeometry {
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  if ((rings as any).uv) g.setAttribute('uv', new Float32BufferAttribute((rings as any).uv, 2));
   return g;
 }
 function gradTex(stops: number[][], rows: number, alphaOnly: boolean): CanvasTexture {   // stops: [v 0..1, value 0..1]
@@ -80,10 +96,13 @@ function build(T: T3) {
   if (root) { scene.remove(root); root.traverse(function(o: any) { if (o.geometry) o.geometry.dispose(); }); }
   root = new Group(); root.matrixAutoUpdate = false; scene.add(root);
   const zU = -(T.SIDE + T.BAND), zF = -T.FLOOR, y0 = (T.TOP + T.CY + T.R) / 2;
-  // padded rail: its top (under the felt picture; shows only where the picture's corners round off, so the rail runs
-  // square into the dealer's ledge), then the side: rolls over, bulges out, tucks back under to the trim
-  railMat = new MeshStandardMaterial({ color: 0x50392a, roughness: 0.5, metalness: 0.05, side: DoubleSide });
-  root.add(new Mesh(edgeSkin(T, [[170, 0], [100, 2], [40, 3], [10, 4], [2, -8], [-4, -24], [-6, -44], [-3, -64], [4, -80], [12, -T.SIDE]]), railMat));
+  // the padded rail, all the way round: its top (under the felt picture at the front and sides; seen along the back
+  // and round the back corners), then its side: rolls over, bulges out, tucks back under to the trim.
+  // Leather: the felt picture's own front rail (see railTex), so back and front match.
+  railMat = new MeshStandardMaterial({ color: 0x50392a, roughness: 0.55, metalness: 0.0, side: DoubleSide });
+  { const prof = [[RAIL_W, 0], [RAIL_W - 30, 3], [110, 6], [60, 6], [25, 4], [10, 1], [2, -8], [-4, -24], [-6, -44], [-3, -64], [4, -80], [12, -T.SIDE]];
+    const vs = [0, 0.18, 0.4, 0.62, 0.8, 0.9, 0.96, 1, 1, 1, 1, 1];
+    root.add(new Mesh(edgeSkin(T, prof, vs, 420), railMat)); }
   // trim band (wood) with a row of studs
   { const prof = [[12, -T.SIDE], [14, -T.SIDE - 6], [14, zU + 6], [18, zU]], g = edgeSkin(T, prof);
     bandUV(g, prof.length, rim(T, 0).length, 18);
@@ -115,6 +134,17 @@ function build(T: T3) {
     g.computeVertexNormals(); root.add(new Mesh(g, black));
     const ball = new Mesh(new SphereGeometry(62, 20, 14), black); ball.position.set(toe.x, toe.y, zF + 62); root.add(ball);
   }); });
+  // the kick rail: a brass foot ring round the base at ankle height, held off the column on four brass arms
+  { const brass = new MeshStandardMaterial({ color: 0xd9ab45, roughness: 0.22, metalness: 1.0 });
+    const RR = 1000, zk = zF + 300, cyk = y0;
+    const ring = new Mesh(new TorusGeometry(RR, 24, 14, 120), brass); ring.position.set(T.PX, cyk, zk); root.add(ring);
+    [0, 1, 2, 3].forEach(function(i) {
+      const a = Math.PI / 4 + i * Math.PI / 2, r0 = 200, ca = Math.cos(a), sa = Math.sin(a);
+      const arm = new Mesh(new CylinderGeometry(16, 16, RR - r0, 12), brass);
+      arm.position.set(T.PX + ca * (RR + r0) / 2, cyk + sa * (RR + r0) / 2, zk);
+      arm.rotation.z = a - Math.PI / 2; root.add(arm);
+      const col = new Mesh(new CylinderGeometry(30, 30, 16, 16), brass); col.position.set(T.PX + ca * RR, cyk + sa * RR, zk); col.rotation.z = a - Math.PI / 2; root.add(col);
+    }); }
   // shadow pooled on the floor under the table
   { const g = new BufferGeometry(), cx = T.PX, cy = y0 + 120, rx = T.R * 1.05, ry = T.R * 0.8, z = zF + 2;
     g.setAttribute('position', new Float32BufferAttribute([cx - rx, cy - ry, z, cx + rx, cy - ry, z, cx - rx, cy + ry, z, cx + rx, cy + ry, z], 3));
@@ -145,41 +175,22 @@ function buildFloor(T: T3, F: Floor) {
   const hm = new Mesh(quad(), floorMats.haze); hm.renderOrder = 1; grp.add(hm);
 }
 
-// The dealer's side, as on a real table: no padded rail, but a flat ledge of dark grey wood-grain laminate running the
-// width of the table, sitting a touch above the felt with a rounded front edge, and a straight drop at the back.
-function ledgeTex(): CanvasTexture {
-  const W = 1024, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
-  cx.fillStyle = '#3a3b40'; cx.fillRect(0, 0, W, H);
-  let s = 4242; const rnd = function() { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 420; i++) {   // long streaks along the board, light and dark, gently wavy
-    const y = rnd() * H, len = 120 + rnd() * 700, x = rnd() * W, light = rnd() < 0.5;
-    cx.strokeStyle = light ? 'rgba(170,172,180,' + (0.08 + rnd() * 0.2).toFixed(3) + ')' : 'rgba(8,8,10,' + (0.1 + rnd() * 0.25).toFixed(3) + ')';
-    cx.lineWidth = 0.6 + rnd() * (light ? 2.4 : 3.5);
-    const amp = 1 + rnd() * 4, ph = rnd() * 6;
-    [-W, 0, W].forEach(function(ox) { [-H, 0, H].forEach(function(oy) {   // drawn wrapped round, so the board repeats without seams
-      cx.beginPath(); for (let k = 0; k <= 24; k++) { const xx = ox + x + len * k / 24, yy = oy + y + amp * Math.sin(ph + k / 4); if (k) cx.lineTo(xx, yy); else cx.moveTo(xx, yy); } cx.stroke();
-    }); });
-  }
-  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; return t;
-}
-const LEDGE = 330, LEDGE_FRONT = 26;   // depth; and where it starts: at the felt's own back edge (TOP + 26)   // how far the ledge runs back from the felt (table units)
-function buildBackRail(T: T3, w: number) {
-  const old = root.getObjectByName('brail'); if (old) { root.remove(old); (old as any).geometry.dispose(); }
-  const zt = 10, rr = 10, prof: number[][] = [[-2, 0]];   // [distance back from the felt's edge, height], front edge to back
-  for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; prof.push([rr - rr * Math.cos(a), zt - rr + rr * Math.sin(a)]); }
-  prof.push([LEDGE - 6, zt], [LEDGE, zt - 6], [LEDGE, -(T.SIDE + T.BAND)]);
-  const x0 = T.PX - T.R - 4, x1 = T.PX + T.R + 4, xs = [x0, x1], np = prof.length;
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  xs.forEach(function(x) { prof.forEach(function(q) { pos.push(x, T.TOP + LEDGE_FRONT - q[0], q[1]); uv.push((x - x0) / 900, q[0] / 900 + (q[1] < 0 ? -q[1] / 900 : 0)); }); });
-  for (let j = 0; j < np - 1; j++) { const a = j, b = j + 1, c = np + j, d = c + 1; idx.push(a, b, c, b, d, c); }
-  // the two ends, closed off
-  [0, 1].forEach(function(e) { const base = pos.length / 3; prof.forEach(function(q) { pos.push(xs[e], T.TOP + LEDGE_FRONT - q[0], q[1]); uv.push(q[0] / 900, q[1] / 900); });
-    pos.push(xs[e], T.TOP + LEDGE_FRONT - LEDGE / 2, -(T.SIDE + T.BAND)); uv.push(0, 0); const cI = base + np;
-    for (let j = 0; j < np - 1; j++) idx.push(base + j, base + j + 1, cI); });
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  if (!brailMat) brailMat = new MeshStandardMaterial({ map: ledgeTex(), roughness: 0.42, metalness: 0.05, side: DoubleSide });
-  const m = new Mesh(g, brailMat); m.name = 'brail'; root.add(m);
+// Leather for the rail: a straight piece of the front rail cut from the felt picture (just under the middle, where it
+// runs straight), laid end to end with every other piece mirrored so there are no seams. Row 0 = the rail's inner edge.
+let railTex: CanvasTexture = null, railTexSrc = '';
+function loadRailTex(src: string) {
+  if (!src || src === railTexSrc) return; railTexSrc = src;
+  const im = new Image();
+  im.onload = function() {
+    const sx = 1215, sw = 280, sy = 1566, sh = 104, cv = document.createElement('canvas'); cv.width = sw * 2; cv.height = sh;
+    const cx = cv.getContext('2d'); cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    cx.save(); cx.translate(sw * 2, 0); cx.scale(-1, 1); cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); cx.restore();
+    if (railTex) railTex.dispose();
+    railTex = new CanvasTexture(cv); railTex.colorSpace = SRGBColorSpace; railTex.wrapS = RepeatWrapping; railTex.anisotropy = 4; railTex.flipY = false;
+    if (railMat) { railMat.map = railTex; railMat.color.set(0x9c948c); railMat.needsUpdate = true; }
+    if (last) draw(last);
+  };
+  im.src = src;
 }
 
 function init(canvas: HTMLCanvasElement): boolean {
@@ -191,6 +202,7 @@ function init(canvas: HTMLCanvasElement): boolean {
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   scene = new Scene(); camera = new Camera();
+  try { const pm = new PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35; pm.dispose(); } catch (e) {}   // reflections for the brass and the studs
   scene.add(new HemisphereLight(0xfff1dc, 0x1a1208, 1.1));
   const key = new DirectionalLight(0xffe6c0, 2.2); key.position.set(0.2, 0.9, 1.4); scene.add(key);   // (in camera space: above and in front)
   const fill = new DirectionalLight(0xb8c8ff, 0.5); fill.position.set(-1, 0.2, 0.6); scene.add(fill);
@@ -209,8 +221,9 @@ function draw(o: Opts): boolean {
   const key = JSON.stringify(T);
   if (built !== key) { build(T); built = key; buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
   else if ((root as any)._f !== JSON.stringify(o.floor)) { buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
-  if (!root.getObjectByName('brail')) buildBackRail(T, o.brailW || 137);
-  railMat.color.setRGB(o.rail[0] / 255, o.rail[1] / 255, o.rail[2] / 255, SRGBColorSpace);
+  loadRailTex(o.plate);
+  if (railTex && railMat.map !== railTex) { railMat.map = railTex; railMat.needsUpdate = true; }
+  if (railMat.map) railMat.color.set(0x9c948c); else railMat.color.setRGB(o.rail[0] / 255, o.rail[1] / 255, o.rail[2] / 255, SRGBColorSpace);
   // table -> camera space: about the pivot, tilt by A, the eye P in front. Screen x = tx + k*P*X/(-Z), y = ty - k*P*Y/(-Z).
   const a = T.A * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
   root.matrix.set(

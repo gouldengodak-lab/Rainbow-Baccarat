@@ -4150,7 +4150,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     if (gl && !MP.glOff) {
       let ok = false;
       try {
-        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d });
+        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, plate: mpThemePlate() });
       } catch (e) {
         ok = false;
       }
@@ -6566,12 +6566,12 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="url(#mpao-b)" opacity="' + a + '"/>';
     };
     return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + " " + MP_SH + '" overflow="visible" aria-hidden="true"><defs><radialGradient id="mpao-b"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".55" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="mpao-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".3" stop-color="#3a2c20" stop-opacity=".9"/><stop offset=".55" stop-color="#8a6a44" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="mpao-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="' + x0 + '" y="' + T.TOP + '" width="' + (x1 - x0) + '" height="260" fill="url(#mpao-t)" opacity=".55"/>' + // under the shoe, the discard rack and the tray
-    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 372, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
+    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 590, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
   }
   const MP_FELT_BACK = 320;
   function mpBackRailSvg(x0, x1) {
-    const d = 330;
-    return '<div class="mp-brail" style="left:' + (x0 - 4) + "px;top:" + (MP_FELT_BACK - d) + "px;width:" + (x1 - x0 + 8) + "px;height:" + d + 'px"></div><div class="mp-ledge-sh" style="left:' + (x0 + 60) + "px;top:" + MP_FELT_BACK + "px;width:" + (x1 - x0 - 120) + 'px"></div>';
+    const d = 165;
+    return '<div class="mp-brail" style="left:' + x0 + "px;top:" + (MP_FELT_BACK - d) + "px;width:" + (x1 - x0) + "px;height:" + d + 'px"></div><div class="mp-ledge-sh" style="left:' + (x0 + 120) + "px;top:" + MP_FELT_BACK + "px;width:" + (x1 - x0 - 240) + 'px"></div>';
   }
   function mpCupsSvg() {
     const T = MP_3D, rc = 1688, r = 54;
@@ -7452,7 +7452,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     MP.deckRaf = requestAnimationFrame(step);
   }
   const MP_TRAY_IMG = "/assets/tray-full.webp";
-  const MP_TRAY_Y = 88;
+  const MP_TRAY_Y = 318;
   const MP_TRAY_EMPTY_IMG = "/assets/tray-empty.webp";
   const MP_TRQ = {
     D: [1, 5, 25, 100, 500, 100, 25, 5, 5, 1],
@@ -7504,9 +7504,11 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       defs += '<clipPath id="trq-k' + t + '"><path/></clipPath><clipPath id="trq-f' + t + '"><path d="' + mpTrqEll(fx, fc, frx, T.FRY) + mpTrqEll(fx, fc + 5, frx, T.FRY) + '"/></clipPath>';
       tubes += '<g class="trq-t"' + (mv ? ' transform="' + mv + '"' : "") + '><ellipse class="trq-sh" fill="url(#trq-sh)"/><use href="#trq-full" clip-path="url(#trq-k' + t + ')"/><g class="trq-fg"><use href="#trq-full" clip-path="url(#trq-f' + t + ')"/></g><g class="trq-lam" style="display:none"><ellipse class="e" fill="#9fb4d8" fill-opacity=".35"/><ellipse class="f" fill="url(#trq-lf)" stroke="url(#trq-le)" stroke-width="1.6"/></g></g>';
     }
-    return '<svg id="mp-tray" width="3000" height="2600" viewBox="0 0 3000 2600" aria-hidden="true"><defs><filter id="tcg-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity=".5"/></filter></defs><svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 1200 426" preserveAspectRatio="none" overflow="visible"><defs>' + defs + '</defs><image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426" filter="url(#tcg-sh)"/>' + tubes + '</svg><polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) {
+    return '<svg id="mp-tray" width="3000" height="2600" viewBox="0 0 3000 2600" aria-hidden="true"><defs><filter id="tcg-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity=".5"/></filter></defs><svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 1200 426" preserveAspectRatio="none" overflow="visible"><defs>' + defs + '</defs><image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426"/>' + tubes + '</svg><polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) {
       return (x + q[0] * w / 1200).toFixed(1) + "," + (y + q[1] * h / 426).toFixed(1);
-    }).join(" ") + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="16" stroke-linejoin="round"/></svg>';
+    }).join(" ") + '" fill="none" stroke="#050505" stroke-opacity=".92" stroke-width="14" stroke-linejoin="round"/><polygon points="' + [[3, 392], [1196, 392], [1180, 362], [20, 362]].map(function(q) {
+      return (x + q[0] * w / 1200).toFixed(1) + "," + (y + q[1] * h / 426).toFixed(1);
+    }).join(" ") + '" fill="#000" fill-opacity=".35"/></svg>';
   }
   const MP_TRAY_OPEN = [20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
   const MP_TRAY_DENOMS = [500, 100, 25, 5, 1];

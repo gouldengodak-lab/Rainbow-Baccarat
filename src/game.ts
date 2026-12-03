@@ -4529,7 +4529,7 @@ function mp3dDraw() {
   MP.gl = false; mp3dFloor(c, st);
   if (gl && !MP.glOff) {
     let ok = false;
-    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d }); } catch (e) { ok = false; }
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, plate: mpThemePlate() }); } catch (e) { ok = false; }
     if (ok) {
       MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
       st.classList.add('gl');   // (the 3D table has its own raised back rail; the flat one is hidden in table view)
@@ -6206,19 +6206,18 @@ function mpContactSvg() {
     // under the shoe, the discard rack and the tray
     blob(2440, 650, 250, 120, .85) + blob(2400, 470, 190, 190, .45) +
     blob(560, 590, 190, 95, .85) + blob(560, 430, 150, 170, .4) +
-    blob(1519, 372, 470, 40, .6) +
+    blob(1519, 590, 470, 40, .6) +
     mpCupsSvg() + '</svg>';
 }
 // The padded leather rail along the dealer's side. The felt is the scene's flat plane, so the rail's upright face and its
 // rounded top are laid out behind the back edge at the depth they appear at from the table-view camera.
-// The dealer's side, as on a real table: a flat ledge of grey wood-grain laminate behind the felt's straight back edge
-// (the 3D table draws it in table view; this flat one is for seat view and phones without WebGL), and the ledge's
-// shadow on the felt along that edge.
+// The padded rail runs on round the back, as on a real table (the 3D table draws it in table view; this flat strip is
+// for seat view and phones without WebGL), with its shadow on the felt along the back edge.
 const MP_FELT_BACK = 320;   // the felt picture's own back edge (it's cut off cleanly here)
 function mpBackRailSvg(x0, x1) {
-  const d = 330;
-  return '<div class="mp-brail" style="left:' + (x0 - 4) + 'px;top:' + (MP_FELT_BACK - d) + 'px;width:' + (x1 - x0 + 8) + 'px;height:' + d + 'px"></div>' +
-    '<div class="mp-ledge-sh" style="left:' + (x0 + 60) + 'px;top:' + MP_FELT_BACK + 'px;width:' + (x1 - x0 - 120) + 'px"></div>';
+  const d = 165;
+  return '<div class="mp-brail" style="left:' + x0 + 'px;top:' + (MP_FELT_BACK - d) + 'px;width:' + (x1 - x0) + 'px;height:' + d + 'px"></div>' +
+    '<div class="mp-ledge-sh" style="left:' + (x0 + 120) + 'px;top:' + MP_FELT_BACK + 'px;width:' + (x1 - x0 - 240) + 'px"></div>';
 }
 // Six brass cup holders set into the players' rail, one at each seat (to the player's right)
 function mpCupsSvg() {
@@ -6980,7 +6979,7 @@ function mpDeckSync(left, animate) {
 }
 // The dealer's chip tray (table view): a rendered brushed-metal tray holding our own chips
 const MP_TRAY_IMG = '/assets/tray-full.webp';
-const MP_TRAY_Y = 88;   // set into the dealer's ledge, as on a real table: its front edge just onto the felt
+const MP_TRAY_Y = 318;   // set into the felt at the back, its back edge against the rail, as on a real table
 // The dealer's chip tray is live: an empty tray with each tube's chips drawn over it from the painted full tray.
 // A tube fills from the dealer's end (the back, under the tray's lip) out toward the player, so the chip you see face-on
 // is always the one nearest the player: taking a chip away brings that face one chip closer to the dealer.
@@ -7039,10 +7038,12 @@ function mpTrayChipsSvg() {
   }
   return '<svg id="mp-tray" width="3000" height="2600" viewBox="0 0 3000 2600" aria-hidden="true"><defs><filter id="tcg-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity=".5"/></filter></defs>' +
     '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 1200 426" preserveAspectRatio="none" overflow="visible"><defs>' + defs + '</defs>' +
-    '<image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426" filter="url(#tcg-sh)"/>' + tubes + '</svg>' +
+    '<image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426"/>' + tubes + '</svg>' +
     // the recess it sits in: part of the tray drawing, so it stays with the tray (and its chips) whatever the view does to it
     // (it follows the tray's own outline, narrower at the dealer's end, so no felt gap shows at the back corners)
-    '<polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="16" stroke-linejoin="round"/></svg>';
+    '<polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="none" stroke="#050505" stroke-opacity=".92" stroke-width="14" stroke-linejoin="round"/>' +
+    // inlaid: cut into the felt, so the felt's edge throws a little shadow into the recess along the front
+    '<polygon points="' + [[3, 392], [1196, 392], [1180, 362], [20, 362]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="#000" fill-opacity=".35"/></svg>';
 }
 // ---- tray contents, tube by tube ----
 // MP.tubes: chips in each of the 10 tubes now (what the dealer has); MP.tubesShown: what is drawn (catches up chip by chip).
