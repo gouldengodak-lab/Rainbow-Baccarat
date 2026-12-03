@@ -598,6 +598,7 @@
     body.mp-mode #mp-stage{border:0!important;border-radius:0!important;margin-left:-6px;margin-right:-6px}
     #real-felt.felt-parked{position:absolute!important;left:-10000px;top:0;width:380px;height:340px;visibility:hidden;pointer-events:none}
     .mp-pbdec{position:absolute;left:0;top:0;width:3000px;height:2600px;pointer-events:none}
+    #mp-stage.sv #mp-pay{display:none}   /* the dealer's pay table only shows in table view, not from a seat */
     #mp-shoe,#mp-disc,#mp-tray,#mp-pay{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
     /* table view: the dealer's tray is set into the table: its back runs to the table's back edge (y 294), its front is
        level with the felt (the metal lip it shows below the tube ends is trimmed off), and it casts no shadow */
@@ -6721,6 +6722,16 @@ function initModeSelect() {
     window.location.reload();   // the menu is shown on every load
   });
   document.getElementById('mp-leave').addEventListener('click', function() {
+    // seated: back steps out of your seat to the seat-select screen (the table view, open seats to tap)
+    if (MP.seat >= 0) {
+      const total = Object.values(state.bets).reduce(function(a, b) { return a + b; }, 0);
+      if (total > 0 || state.isDealing) { mpToast('Clear your bets to leave your seat', true); return; }
+      mpSend({ t: 'stand' });
+      mpSeated(-1);
+      setBanner('TAP AN OPEN SEAT TO SIT DOWN', true);
+      return;
+    }
+    // at seat select: back to the Single Player / Multiplayer menu
     if (!window.confirm('Leave the table and go back to the menu? Your table bankroll will be lost.')) return;
     MP.left = true;
     try { if (MP.ws) MP.ws.close(); } catch (e) {}
