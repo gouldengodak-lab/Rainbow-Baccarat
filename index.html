@@ -1376,6 +1376,9 @@
     .hand-emb{position:absolute;pointer-events:none;z-index:0;opacity:.15;display:none}
     .hand-emb svg{display:block;width:100%;height:100%;--emb-in:1}
     body.sp-table:not(.mp-mode) .hand-emb{display:block}
+    body.sp-table #player-cards > div.uppercase,body.sp-table #banker-cards > div.uppercase{visibility:hidden}   /* "Player Hand" / "Banker Hand": the diamond replaces them */
+    /* no fade on the boxes' outline and felt (it showed the old blue / red for a moment); the suspense and rainbow-hit glows still animate */
+    body.sp-table #player-zone,body.sp-table #banker-zone{transition-property:box-shadow,transform,filter,opacity!important}
     body.sp-table #player-cards,body.sp-table #banker-cards{position:relative;z-index:1}
 </style>
 <script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script><style>html:not(.rb-ready) body{visibility:hidden}html:not(.rb-ready){background:#05040a}</style>
@@ -9649,9 +9652,9 @@ if (document.readyState === 'loading') {
     var p = feltColour('bet-player'), b = feltColour('bet-banker'), r = document.documentElement.style;
     if (p) r.setProperty('--sp-pfelt', p); if (b) r.setProperty('--sp-bfelt', b);
   }
-  var t = 0; function soon() { clearTimeout(t); t = setTimeout(sync, 60); }
-  new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-  window.addEventListener('load', soon);
+  // (a MutationObserver callback runs before the next frame is drawn, so the old colours never show)
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  window.addEventListener('load', sync);
 })();
 </script>
 
@@ -9664,10 +9667,9 @@ if (document.readyState === 'loading') {
     var cards = document.getElementById(side + '-cards'); if (!cards) return;
     var lab = cards.querySelector('div.uppercase');
     if (lab && /hand/i.test(lab.textContent) && lab.offsetWidth) {
-      var span = document.createElement('span'); span.textContent = side === 'player' ? 'Player' : 'Banker';
-      lab.textContent = ''; lab.appendChild(span);
-      word[side] = span.getBoundingClientRect().width;
-      lab.remove();   // the words are replaced by the diamond
+      var r = document.createRange(), tn = lab.firstChild;
+      r.setStart(tn, 0); r.setEnd(tn, 6);   // just the word PLAYER / BANKER
+      word[side] = r.getBoundingClientRect().width;
     }
   }
   function place(side) {
@@ -9691,8 +9693,8 @@ if (document.readyState === 'loading') {
     emb.style.top = (cy - (bb.y + bb.height / 2) * k).toFixed(1) + 'px';
   }
   function placeBoth() { place('player'); place('banker'); }
+  new MutationObserver(placeBoth).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // before the next frame
   var t = 0; function soon() { clearTimeout(t); t = setTimeout(placeBoth, 80); }
-  new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', soon);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
 })();
