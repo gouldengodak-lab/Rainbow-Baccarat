@@ -881,6 +881,14 @@
     .mp-slot.open .mp-hit .sit{display:block}
     .mp-slot:not(.open):not(.mine) .mp-hit{pointer-events:none}
     .mp-slot.mine .mp-hit .num{color:#fbbf24}
+    /* iPhone memory: the table is a 3000x2600 scene shrunk to fit. If anything inside it fades (opacity) or moves
+       (transform) as an animation or transition, iPhones give it its own GPU picture, and every full-size layer drawn
+       over it (most of the table's SVGs) then needs one too: hundreds of MB each at 3x, and the tab crashes. So inside
+       the scene: no transitions, and none of the opacity/transform animations (glows, colours and blinks that only
+       repaint are fine). Everything simply shows in its final state. */
+    #mp-scene *,#mp-scene *::before,#mp-scene *::after{transition:none!important}
+    #mp-scene .placed-chip-stack,#mp-scene .mp-trayfx,#mp-scene .mp-trayfx .dots i,#mp-scene .mp-pot,#mp-scene .mp-pot .flit,
+    #mp-scene .mp-glow,#mp-scene .dl-card,#mp-scene .dl-tray::after{animation:none!important}
     @keyframes mpBlinkFill{50%{fill-opacity:.35}}
     /* (SIT HERE blinks: fading the colour is redrawn in place; fading opacity crashes iPhones on this huge table) */
     @keyframes mpBlinkColor{50%{color:rgba(255,255,255,.35)}}
@@ -1335,7 +1343,9 @@
     @keyframes mpProgGlow{from{box-shadow:0 0 5px 1px rgba(255,255,255,.6),0 0 12px 3px rgba(210,210,225,.3)}
       to{box-shadow:0 0 8px 2px rgba(255,255,255,.85),0 0 18px 5px rgba(220,220,235,.4)}}
   </style>
-<script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script></head>
+<script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script><style>html:not(.rb-ready) body{visibility:hidden}html:not(.rb-ready){background:#05040a}</style>
+<script>setTimeout(function(){document.documentElement.classList.add('rb-ready')},10000)</script>   <!-- (safety net) -->
+</head>
 <body>
 
 <div id="app-shell">
@@ -6188,6 +6198,7 @@ function initApp() {
   closeUsernameModal();   // a first-time player picks a handle after choosing a game (see rbIntroPick)
   initModeSelect();
   showModeModal();   // the opening screen: the Choose Your Game card
+  document.documentElement.classList.add('rb-ready');   // the page shows from here, menu first
 
   initFirebaseLeaderboard();
   initGlobalProgressive();
