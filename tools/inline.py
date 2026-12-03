@@ -12,7 +12,7 @@ def inline_assets(text):
 h = open(os.path.join(root, 'src/index.html'), encoding='utf-8').read()
 css = open(os.path.join(root, 'css/game.css'), encoding='utf-8').read()
 h = h.replace('<link rel="stylesheet" href="/css/game.css">', '<style>\n' + inline_assets(css) + '\n</style>')
-for f in ['protect', 'menu', 'game']:
+for f in ['protect', 'menu', 'table3d', 'game']:
     js = open(os.path.join(root, 'js/' + f + '.js'), encoding='utf-8').read()
     h = h.replace('<script src="/js/' + f + '.js"></script>', '<script>' + inline_assets(js) + '</script>')
 h = inline_assets(h)

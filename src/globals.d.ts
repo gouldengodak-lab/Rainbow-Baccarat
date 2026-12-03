@@ -1,5 +1,6 @@
 // Things the page shares between its scripts, and a few browser extras the game uses.
 interface Window {
+  RB3D?: { draw(o: any): boolean };
   RB_ROOM_PHOTO: string;                 // casino photo behind the table (set in menu.ts)
   rbMenuTable: (on: boolean) => void;    // old picture menu (menu.ts)
   __spcam: any;                          // single-player camera numbers, for checking

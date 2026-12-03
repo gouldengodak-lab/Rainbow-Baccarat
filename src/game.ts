@@ -388,6 +388,7 @@ const state: GameState = {
 // Leave '' to use  ws(s)://<same host>/mp  (or ?mp=wss://... in the page URL for testing).
 const MP_SERVER_URL = '';
 interface MPState {
+  brailURL?: string; gl?: boolean; glOff?: boolean; floor3d?: any;
   active: boolean;
   pendingJoin: boolean;
   connected: boolean;
@@ -4400,7 +4401,7 @@ function mpCamPt(P) {   // scene point -> stage pixels, from the current camera
 // ---- table view as a real table: the felt tilted away from you in 3D, with the rail's padded side, a trim band with
 // studs, a pedestal on four claw feet and its shadow on the floor drawn around it (scene units: the felt is z = 0, up is +z) ----
 const MP_3D = {
-  A: 52, P: 5000,            // tilt (deg) and camera distance
+  A: 56, P: 5000,            // tilt (deg) and camera distance
   PX: 1502, PY: 1420,        // the point the table tilts about (middle of the felt)
   R: 1768, CY: 762, TOP: 294, // the rail's outer edge: a half circle (centre PX, CY) with straight sides up to TOP
   SIDE: 92, BAND: 58,        // padded rail side, then the trim band under it
@@ -4472,6 +4473,9 @@ function mp3dFloor(c, st) {
   const pb = mp3dPt(T.PX, T.TOP, 0, c)[1] + 14;   // the photo's bottom edge on screen (see mp3dRoom)
   const yFar = findY(pb - 70), yNear = findY(pb + 6);
   const back = Math.min(F.BACK, yFar), L = Math.max(10, (yNear - back) * c.k);
+  MP.floor3d = { back: back, near: yNear, front: F.FRONT, half: F.HALF, tile: F.TILE, carpet: MP_CARPET };
+  if (MP.gl) { fl.style.display = 'none'; return; }   // the 3D table draws the carpet itself
+  fl.style.display = '';
   fl.style.backgroundImage = 'linear-gradient(180deg,rgba(16,11,6,.85) 0px,rgba(16,11,6,.55) ' + (L * 1.2).toFixed(0) + 'px,rgba(16,11,6,.15) ' + (L * 2.6).toFixed(0) + 'px,rgba(0,0,0,0) ' + (L * 4).toFixed(0) + 'px),url(' + (MP_GRAIN || '') + '),url(' + MP_CARPET + ')';
   fl.style.webkitMaskImage = fl.style.maskImage = 'linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,.55) ' + (L * 0.55).toFixed(0) + 'px,#000 ' + L.toFixed(0) + 'px)';
   fl.style.left = '0px'; fl.style.top = '0px';
@@ -4499,8 +4503,8 @@ function mp3dRoom(c, st) {
   { const back = mp3dPt(MP_3D.PX, MP_3D.TOP, 0, c)[1], bot = back + 14;
     let ph = bot, pw = ph * 1299 / 348; if (pw < W) { pw = W; ph = pw * 348 / 1299; }
     // (a touch out of focus, as a camera focused on the table would see the room behind it)
-    if (window.RB_ROOM_PHOTO) o += '<defs><filter id="m3-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="0.9"/></filter></defs>' +
-      '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none" filter="url(#m3-dof)"/>' +
+    if (window.RB_ROOM_PHOTO) o +=
+      '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none"/>' +
       '<defs><linearGradient id="m3-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040a" stop-opacity=".7"/><stop offset=".35" stop-color="#05040a" stop-opacity=".2"/><stop offset=".8" stop-color="#05040a" stop-opacity=".05"/><stop offset="1" stop-color="#05040a" stop-opacity="0"/></linearGradient></defs>' +
       '<rect width="' + W + '" height="' + bot.toFixed(1) + '" fill="url(#m3-rd)"/>'; }
 
@@ -4519,7 +4523,24 @@ function mp3dDraw() {
   }
   if (c.seated) return;   // kept as drawn for table view; hidden in seat view
   document.getElementById('mp-room').innerHTML = mp3dRoom(c, st);
-  mp3dFloor(c, st);
+  // the table in real 3D (WebGL, js/table3d.js) when the phone can; otherwise the flat drawing below
+  let gl = document.getElementById('mp-gl') as HTMLCanvasElement;
+  if (!gl && window.RB3D && !MP.glOff) { svg.insertAdjacentHTML('afterend', '<canvas id="mp-gl" aria-hidden="true"></canvas>'); gl = document.getElementById('mp-gl') as HTMLCanvasElement; }
+  MP.gl = false; mp3dFloor(c, st);
+  if (gl && !MP.glOff) {
+    let ok = false;
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, cups: mpCupPts() }); } catch (e) { ok = false; }
+    if (ok) {
+      MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
+      st.classList.add('gl');   // (the 3D table has its own raised back rail; the flat one is hidden in table view)
+      // just the room in the table's shadow behind its back edge stays flat (it falls on the photo)
+      const T = MP_3D, yb = mp3dPt(T.PX, T.TOP - 360, 0, c)[1], L = mp3dPt(T.PX - T.R, T.TOP, 0, c), Rr = mp3dPt(T.PX + T.R, T.TOP, 0, c), hh = Math.max(8, 26 * c.k / 0.13);
+      svg.innerHTML = '<defs><linearGradient id="m3-bk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".35" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>' +
+        '<rect x="' + (L[0] - 20).toFixed(1) + '" y="' + (yb - hh).toFixed(1) + '" width="' + (Rr[0] - L[0] + 40).toFixed(1) + '" height="' + (hh + 2).toFixed(1) + '" fill="url(#m3-bk)"/>';
+      return;
+    }
+    MP.glOff = true; gl.remove();   // no WebGL here: flat drawing from now on
+  }
   const T = MP_3D, P = function(x, y, z) { return mp3dPt(x, y, z, c); }, f = function(q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
   const rgb = MP.railRGB || [80, 60, 44];
   const band = function(inset, z0, z1) {   // a strip of the table's side between heights z0 and z1
@@ -6186,29 +6207,34 @@ function mpContactSvg() {
     blob(2440, 650, 250, 120, .85) + blob(2400, 470, 190, 190, .45) +
     blob(560, 590, 190, 95, .85) + blob(560, 430, 150, 170, .4) +
     blob(1519, 590, 470, 40, .6) +
-    mpCupsSvg() + '</svg>';
+    '<g class="mp-cups">' + mpCupsSvg() + '</g></svg>';
 }
 // The padded leather rail along the dealer's side. The felt is the scene's flat plane, so the rail's upright face and its
 // rounded top are laid out behind the back edge at the depth they appear at from the table-view camera.
+// The padded rail runs on round the back, as on a real table (the 3D table draws it in table view; this flat strip is
+// for seat view and phones without WebGL), with its shadow on the felt along the back edge.
+const MP_FELT_BACK = 320;   // the felt picture's own back edge (it's cut off cleanly here)
 function mpBackRailSvg(x0, x1) {
-  const T = MP_3D, y = T.TOP, face = 150, top = 210;   // face: the side facing the players; top: the padded top, rolling over
-  const wav = function(yy, amp) {   // the stitched edge isn't ruler-straight: a slight, slow wave along it
-    let d = 'M' + x0 + ' ' + yy; for (let x = x0; x <= x1; x += 90) d += ' L' + x + ' ' + (yy + amp * Math.sin(x / 260) + amp * 0.5 * Math.sin(x / 97)).toFixed(1); return d + ' L' + x1 + ' ' + yy;
-  };
-  return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + ' ' + MP_SH + '" overflow="visible" aria-hidden="true"><defs>' +
-    '<linearGradient id="mpbr-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
-    '<linearGradient id="mpbr-f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0a0705"/><stop offset=".35" stop-color="#2a1d14"/><stop offset=".8" stop-color="#4a3524"/><stop offset="1" stop-color="#6b4d34"/></linearGradient>' +
-    '<linearGradient id="mpbr-t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a5a3d"/><stop offset=".25" stop-color="#9a7550"/><stop offset=".55" stop-color="#5a402b"/><stop offset="1" stop-color="#1b130d"/></linearGradient>' +
-    '<linearGradient id="mpbr-s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".06" stop-color="#000" stop-opacity="0"/><stop offset=".94" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>' +
-    // its shadow on the felt in front of it
-    '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="80" fill="url(#mpbr-sh)"/>' +
-    '<rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + top + '" rx="40" fill="url(#mpbr-t)"/>' +
-    '<rect x="' + x0 + '" y="' + (y - face) + '" width="' + (x1 - x0) + '" height="' + (face + 4) + '" fill="url(#mpbr-f)"/>' +
-    '<path d="' + wav(y - face - 2, 3) + '" fill="none" stroke="#c9a46a" stroke-opacity=".45" stroke-width="5"/>' +                        // light on the roll
-    '<path d="' + wav(y - face + 14, 2) + '" fill="none" stroke="#d9bc62" stroke-opacity=".35" stroke-width="3" stroke-dasharray="14 10"/>' +   // stitching
-    '<rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + (face + top + 4) + '" fill="url(#mpbr-s)"/></svg>';
+  const d = 165;
+  return '<div class="mp-brail" style="left:' + x0 + 'px;top:' + (MP_FELT_BACK - d) + 'px;width:' + (x1 - x0) + 'px;height:' + d + 'px"></div>' +
+    '<div class="mp-ledge-sh" style="left:' + (x0 + 120) + 'px;top:' + MP_FELT_BACK + 'px;width:' + (x1 - x0 - 240) + 'px"></div>';
 }
 // Six brass cup holders set into the players' rail, one at each seat (to the player's right)
+function mpCupPts() {   // where the six cup holders sit (table units)
+  const T = MP_3D, rc = 1688, out = [];
+  for (let i = 0; i < MP_ANG.length && i < 6; i++) { const a = (MP_ANG[i] - 9) * Math.PI / 180; out.push([T.PX + rc * Math.sin(a), T.CY + rc * Math.cos(a)]); }
+  return out;
+}
+// The felt picture with its painted rail cut away (table view with the 3D table, which draws a real padded rail):
+// just the felt, out to the rail's inner edge, and straight across the back
+const MP_RAIL_IN = 1600;
+function mpFeltClip() {
+  const T = MP_3D, r = MP_RAIL_IN, o = 300, pts = [];   // (the picture sits 300px left of the scene's origin)
+  pts.push([T.PX - r, MP_FELT_BACK]);
+  for (let i = 0; i <= 90; i++) { const t = Math.PI - i * Math.PI / 90; pts.push([T.PX + r * Math.cos(t), T.CY + r * Math.sin(t)]); }
+  pts.push([T.PX + r, MP_FELT_BACK]);
+  return 'polygon(' + pts.map(function(q) { return (q[0] + o).toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }).join(',') + ')';
+}
 function mpCupsSvg() {
   const T = MP_3D, rc = 1688, r = 54;
   let o = '<defs><radialGradient id="mpcup-b" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e0b65a"/><stop offset=".75" stop-color="#9a6e22"/><stop offset="1" stop-color="#5a3f10"/></radialGradient>' +
@@ -6231,7 +6257,7 @@ function mpBuildScene() {
   const letters = 'RAINBOW'.split('');
   const lc = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#a855f7'];
   scene.insertAdjacentHTML('beforeend',
-    '<img class="mp-plate" alt="" src="'+mpThemePlate()+'">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() +
+    '<img class="mp-plate" alt="" style="--rclip:' + mpFeltClip() + '" src="'+mpThemePlate()+'">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() +
     mpContactSvg() + '<div class="mp-pbdec">' + mpPayCardSvg() + mpBackRailSvg(MP_3D.PX - MP_3D.R, MP_3D.PX + MP_3D.R) + mpTrayChipsSvg() + mpShoeSvg() + mpDiscardSvg() + mpDeckFlySvg() + mpOvArchSvg() + '<div class="pbi" style="left:' + (1500 - 310 * MP_OV_S) + 'px;top:' + MP_OV_TOP + 'px"><div class="d">' + mpEmblem('player') + '</div><div class="ovc" id="mp-ovc-player"></div><div class="n">PLAYER<span class="osc"></span></div></div>' +
     '<div class="pbi b" style="left:' + (1500 + 310 * MP_OV_S) + 'px;top:' + MP_OV_TOP + 'px"><div class="d">' + mpEmblem('banker') + '</div><div class="ovc" id="mp-ovc-banker"></div><div class="n">BANKER<span class="osc"></span></div></div></div>' +
     mpBandSvg() +
@@ -6338,7 +6364,7 @@ function mpCamera(animate) {
     mp3dRim(0).forEach(function(q) { grow(mp3dPt(q[0], q[1], 0, unit)); grow(mp3dPt(q[0], q[1], -(T.SIDE + T.BAND), unit)); });
     const yc = (T.TOP + T.CY + T.R) / 2;
     [-1, 1].forEach(function(sx) { [-1, 1].forEach(function(sy) { grow(mp3dPt(T.PX + sx * 820, yc + sy * 520, -T.FLOOR, unit)); }); });
-    const kw = 1.14 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);   // a little closer: the rail's far ends may run just off the sides
+    const kw = 1.36 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);   // a little closer: the rail's far ends may run just off the sides
     kk = Math.max(0.2 * W / 3150, Math.min(kw, kh));
     const tx = W / 2 - kk * (x0 + x1) / 2, ty = top + (avail - kk * (y1 - y0b)) * 0.7 - kk * y0b;   // sits low, leaving the room and the dealer in view above it
     stripTop = mp3dPt(MP_AX, MP_AY + MP_RY - MP_BW / 2, 0, { A: T.A, k: kk, tx: tx, ty: ty })[1];
@@ -6968,6 +6994,7 @@ function mpDeckSync(left, animate) {
 }
 // The dealer's chip tray (table view): a rendered brushed-metal tray holding our own chips
 const MP_TRAY_IMG = '/assets/tray-full.webp';
+const MP_TRAY_Y = 350;   // on the felt at the back, just clear of the rail
 // The dealer's chip tray is live: an empty tray with each tube's chips drawn over it from the painted full tray.
 // A tube fills from the dealer's end (the back, under the tray's lip) out toward the player, so the chip you see face-on
 // is always the one nearest the player: taking a chip away brings that face one chip closer to the dealer.
@@ -7008,7 +7035,7 @@ function mpTrqBand(t, y0, yb) {
 function mpTrqEll(cx, cy, rx, ry) { return 'M' + (cx - rx).toFixed(1) + ' ' + cy.toFixed(1) + 'a' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ' 0 1 0 ' + (2 * rx).toFixed(1) + ' 0a' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ' 0 1 0 ' + (-2 * rx).toFixed(1) + ' 0Z'; }
 function mpTrayChipsSvg() {
   // a touch shorter than the artwork's own shape (front edge pulled toward the dealer) so it stays clear of the rainbow
-  const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = 306, T = MP_TRQ;
+  const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = MP_TRAY_Y, T = MP_TRQ;
   let defs = '<image id="trq-full" href="' + MP_TRAY_IMG + '" width="1200" height="426"/>' +
     '<radialGradient id="trq-sh"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
     // the lammer: a clear acrylic disc half a chip across, with a bright edge, so the chip behind shows through
@@ -7026,10 +7053,12 @@ function mpTrayChipsSvg() {
   }
   return '<svg id="mp-tray" width="3000" height="2600" viewBox="0 0 3000 2600" aria-hidden="true"><defs><filter id="tcg-sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity=".5"/></filter></defs>' +
     '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 1200 426" preserveAspectRatio="none" overflow="visible"><defs>' + defs + '</defs>' +
-    '<image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426" filter="url(#tcg-sh)"/>' + tubes + '</svg>' +
+    '<image href="' + MP_TRAY_EMPTY_IMG + '" width="1200" height="426"/>' + tubes + '</svg>' +
     // the recess it sits in: part of the tray drawing, so it stays with the tray (and its chips) whatever the view does to it
     // (it follows the tray's own outline, narrower at the dealer's end, so no felt gap shows at the back corners)
-    '<polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="16" stroke-linejoin="round"/></svg>';
+    '<polygon class="trq-rec" points="' + [[121, 3], [1078, 3], [1196, 392], [3, 392]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="none" stroke="#050505" stroke-opacity=".92" stroke-width="14" stroke-linejoin="round"/>' +
+    // inlaid: cut into the felt, so the felt's edge throws a little shadow into the recess along the front
+    '<polygon points="' + [[3, 392], [1196, 392], [1180, 362], [20, 362]].map(function(q) { return (x + q[0] * w / 1200).toFixed(1) + ',' + (y + q[1] * h / 426).toFixed(1); }).join(' ') + '" fill="#000" fill-opacity=".35"/></svg>';
 }
 // ---- tray contents, tube by tube ----
 // MP.tubes: chips in each of the 10 tubes now (what the dealer has); MP.tubesShown: what is drawn (catches up chip by chip).
