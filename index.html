@@ -1371,6 +1371,12 @@
     #mini-sweat-callout-box > *{position:relative}
     #mini-sweat-callout-title{color:#e8cd7a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
     #mini-sweat-callout-text{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+
+    /* single player: the Player / Banker Rainbow diamonds lie on the felt of the two hand boxes, behind the cards, 85% see-through */
+    .hand-emb{position:absolute;pointer-events:none;z-index:0;opacity:.15;display:none}
+    .hand-emb svg{display:block;width:100%;height:100%;--emb-in:1}
+    body.sp-table:not(.mp-mode) .hand-emb{display:block}
+    body.sp-table #player-cards,body.sp-table #banker-cards{position:relative;z-index:1}
 </style>
 <script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script><style>html:not(.rb-ready) body{visibility:hidden}html:not(.rb-ready){background:#05040a}</style>
 <script>setTimeout(function(){document.documentElement.classList.add('rb-ready')},10000)</script>   <!-- (safety net) -->
@@ -9441,6 +9447,7 @@ function mpMirrorHands() {
 
 
 // HD vector emblem in the style of the Player / Banker Rainbow bonus icons on the felt.
+window.mpEmblem = mpEmblem;   // (also drawn on the single-player hand boxes)
 function mpEmblem(side) {
   const red = side === 'banker';
   return '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">' +
@@ -9645,6 +9652,49 @@ if (document.readyState === 'loading') {
   var t = 0; function soon() { clearTimeout(t); t = setTimeout(sync, 60); }
   new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   window.addEventListener('load', soon);
+})();
+</script>
+
+<script>
+// Single player: each hand box shows its Rainbow diamond on the felt where "Player Hand" / "Banker Hand" used to be written.
+// The diamond is sized so its PLAYER / BANKER is the same size as that label's word, and centred where the label sat.
+(function () {
+  var word = {};   // the label word's width (px), measured once from the label as it was drawn
+  function measure(side) {
+    var cards = document.getElementById(side + '-cards'); if (!cards) return;
+    var lab = cards.querySelector('div.uppercase');
+    if (lab && /hand/i.test(lab.textContent) && lab.offsetWidth) {
+      var span = document.createElement('span'); span.textContent = side === 'player' ? 'Player' : 'Banker';
+      lab.textContent = ''; lab.appendChild(span);
+      word[side] = span.getBoundingClientRect().width;
+      lab.remove();   // the words are replaced by the diamond
+    }
+  }
+  function place(side) {
+    if (!document.body.classList.contains('sp-table') || typeof window.mpEmblem !== 'function') return;
+    var zone = document.getElementById(side + '-zone'), cards = document.getElementById(side + '-cards'); if (!zone || !cards) return;
+    if (!word[side]) measure(side);
+    if (!word[side]) return;
+    var emb = zone.querySelector('.hand-emb');
+    if (!emb) {
+      emb = document.createElement('div'); emb.className = 'hand-emb'; emb.setAttribute('aria-hidden', 'true');
+      emb.innerHTML = window.mpEmblem(side); zone.insertBefore(emb, zone.firstChild);
+    }
+    var t = emb.querySelector('text'); if (!t) return;
+    emb.style.width = emb.style.height = '80px';   // lay it out once at 1 unit = 1px to read the word's box
+    var bb = t.getBBox(); if (!bb.width) return;
+    var k = word[side] / bb.width, size = 80 * k;
+    var zr = zone.getBoundingClientRect(), cr = cards.getBoundingClientRect(), bw = zone.clientLeft, bt = zone.clientTop;
+    var cx = cr.left + cr.width / 2 - zr.left - bw, cy = cr.top + cr.height / 2 - zr.top - bt;   // where the label was centred
+    emb.style.width = emb.style.height = size.toFixed(1) + 'px';
+    emb.style.left = (cx - (bb.x + bb.width / 2) * k).toFixed(1) + 'px';
+    emb.style.top = (cy - (bb.y + bb.height / 2) * k).toFixed(1) + 'px';
+  }
+  function placeBoth() { place('player'); place('banker'); }
+  var t = 0; function soon() { clearTimeout(t); t = setTimeout(placeBoth, 80); }
+  new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', soon);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
 })();
 </script>
 </body>
