@@ -9676,7 +9676,7 @@ if (document.readyState === 'loading') {
     c.style.position = 'fixed'; c.style.zIndex = '40';
     c.style.left = (r.left + r.width / 2).toFixed(1) + 'px'; c.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
   }
-  new MutationObserver(function () { place(); themePips(); }).observe(c, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { place(); themePips(); themeWord(); }).observe(c, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', place);
   // The colour pips (✓ RED, ? B-PAIR (BLUE)...) in the felt's own darker colours: Red = Banker felt, Blue = Player felt,
   // Green = Tie felt, Yellow = Double Rainbow gold; table-gold border and light gold lettering so they read on the felt.
@@ -9700,8 +9700,27 @@ if (document.readyState === 'loading') {
       if (dashed) sp.style.opacity = '';   // (keeps its pulse)
     });
   }
+  // the coloured word in the headline ("NEED YELLOW") in a muted, readable shade of the same felt colour, no neon glow
+  function muted(rgb) {
+    var m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return '';
+    var r = m[1] / 255, g = m[2] / 255, b = m[3] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, sat = 0, l = (mx + mn) / 2;
+    if (mx !== mn) { var d = mx - mn; sat = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+    return 'hsl(' + Math.round(h) + ',' + Math.round(Math.min(sat, .5) * 100) + '%,68%)';
+  }
+  function themeWord() {
+    var t = document.getElementById('mini-sweat-callout-text'); if (!t || c.classList.contains('hidden')) return;
+    t.querySelectorAll('span[style]').forEach(function (sp) {
+      if (sp.getAttribute('data-themed')) return;
+      var id = BRIGHT[key(sp.style.color)]; if (!id) return;
+      var f = felt(id), col = muted(f); if (!col) return;
+      sp.setAttribute('data-themed', '1'); sp.style.color = col; sp.style.textShadow = '0 1px 3px rgba(0,0,0,.85)';
+    });
+  }
   var pipBox = document.getElementById('mini-sweat-pips');
   if (pipBox) new MutationObserver(themePips).observe(pipBox, { childList: true });
+  var wordBox = document.getElementById('mini-sweat-callout-text');
+  if (wordBox) new MutationObserver(themeWord).observe(wordBox, { childList: true, subtree: true });
 })();
 </script>
 
