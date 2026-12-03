@@ -1,0 +1,13 @@
+{
+  "name": "rainbow-baccarat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^6.0.0"
+  }
+}
