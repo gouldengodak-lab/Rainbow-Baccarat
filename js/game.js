@@ -1938,10 +1938,19 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     if (cardArtworkReadyPromise) return cardArtworkReadyPromise;
     Object.keys(CARD_SVG_FILES).forEach(function(key) {
       CARD_ARTWORK_URLS[key] = CARD_SVG_FILES[key];
-      const preImg = new Image();
-      preImg.src = CARD_SVG_FILES[key];
     });
     cardArtworkReadyPromise = Promise.resolve();
+    const keys = Object.keys(CARD_SVG_FILES);
+    const next = function() {
+      const key = keys.shift();
+      if (!key) return;
+      const im = new Image();
+      im.onload = im.onerror = function() {
+        setTimeout(next, 250);
+      };
+      im.src = CARD_SVG_FILES[key];
+    };
+    setTimeout(next, 4e3);
     return cardArtworkReadyPromise;
   }
   initCustomCardArtworks();

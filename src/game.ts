@@ -2156,13 +2156,18 @@ function buildFallbackCardDataUrl(assetKey) {
 }
 
 function initCustomCardArtworks() {
-  // the card pictures are files now: the addresses are known at once; the pictures are fetched (and cached) in the background
+  // The card pictures are files: their addresses are known at once, and a card loads when it is first shown.
+  // Warming the browser's cache is done gently: one card at a time, a few seconds after the page has settled,
+  // so a phone never decodes all 17 large card drawings at the same moment the table is being drawn.
   if (cardArtworkReadyPromise) return cardArtworkReadyPromise;
-  Object.keys(CARD_SVG_FILES).forEach(function(key) {
-    CARD_ARTWORK_URLS[key] = CARD_SVG_FILES[key];
-    const preImg = new Image(); preImg.src = CARD_SVG_FILES[key];   // warm the cache so deals and flips show at once
-  });
+  Object.keys(CARD_SVG_FILES).forEach(function(key) { CARD_ARTWORK_URLS[key] = CARD_SVG_FILES[key]; });
   cardArtworkReadyPromise = Promise.resolve();
+  const keys = Object.keys(CARD_SVG_FILES);
+  const next = function() {
+    const key = keys.shift(); if (!key) return;
+    const im = new Image(); im.onload = im.onerror = function() { setTimeout(next, 250); }; im.src = CARD_SVG_FILES[key];
+  };
+  setTimeout(next, 4000);
   return cardArtworkReadyPromise;
 }
 
