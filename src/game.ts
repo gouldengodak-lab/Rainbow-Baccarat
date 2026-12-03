@@ -388,6 +388,7 @@ const state: GameState = {
 // Leave '' to use  ws(s)://<same host>/mp  (or ?mp=wss://... in the page URL for testing).
 const MP_SERVER_URL = '';
 interface MPState {
+  gl?: boolean; glOff?: boolean; floor3d?: any;
   active: boolean;
   pendingJoin: boolean;
   connected: boolean;
@@ -4472,6 +4473,9 @@ function mp3dFloor(c, st) {
   const pb = mp3dPt(T.PX, T.TOP, 0, c)[1] + 14;   // the photo's bottom edge on screen (see mp3dRoom)
   const yFar = findY(pb - 70), yNear = findY(pb + 6);
   const back = Math.min(F.BACK, yFar), L = Math.max(10, (yNear - back) * c.k);
+  MP.floor3d = { back: back, near: yNear, front: F.FRONT, half: F.HALF, tile: F.TILE, carpet: MP_CARPET };
+  if (MP.gl) { fl.style.display = 'none'; return; }   // the 3D table draws the carpet itself
+  fl.style.display = '';
   fl.style.backgroundImage = 'linear-gradient(180deg,rgba(16,11,6,.85) 0px,rgba(16,11,6,.55) ' + (L * 1.2).toFixed(0) + 'px,rgba(16,11,6,.15) ' + (L * 2.6).toFixed(0) + 'px,rgba(0,0,0,0) ' + (L * 4).toFixed(0) + 'px),url(' + (MP_GRAIN || '') + '),url(' + MP_CARPET + ')';
   fl.style.webkitMaskImage = fl.style.maskImage = 'linear-gradient(180deg,rgba(0,0,0,0) 0px,rgba(0,0,0,.55) ' + (L * 0.55).toFixed(0) + 'px,#000 ' + L.toFixed(0) + 'px)';
   fl.style.left = '0px'; fl.style.top = '0px';
@@ -4519,7 +4523,23 @@ function mp3dDraw() {
   }
   if (c.seated) return;   // kept as drawn for table view; hidden in seat view
   document.getElementById('mp-room').innerHTML = mp3dRoom(c, st);
-  mp3dFloor(c, st);
+  // the table in real 3D (WebGL, js/table3d.js) when the phone can; otherwise the flat drawing below
+  let gl = document.getElementById('mp-gl') as HTMLCanvasElement;
+  if (!gl && window.RB3D && !MP.glOff) { svg.insertAdjacentHTML('afterend', '<canvas id="mp-gl" aria-hidden="true"></canvas>'); gl = document.getElementById('mp-gl') as HTMLCanvasElement; }
+  MP.gl = false; mp3dFloor(c, st);
+  if (gl && !MP.glOff) {
+    let ok = false;
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d }); } catch (e) { ok = false; }
+    if (ok) {
+      MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
+      // just the room in the table's shadow behind its back edge stays flat (it falls on the photo)
+      const T = MP_3D, yb = mp3dPt(T.PX, T.TOP - 360, 0, c)[1], L = mp3dPt(T.PX - T.R, T.TOP, 0, c), Rr = mp3dPt(T.PX + T.R, T.TOP, 0, c), hh = Math.max(8, 26 * c.k / 0.13);
+      svg.innerHTML = '<defs><linearGradient id="m3-bk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".35" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>' +
+        '<rect x="' + (L[0] - 20).toFixed(1) + '" y="' + (yb - hh).toFixed(1) + '" width="' + (Rr[0] - L[0] + 40).toFixed(1) + '" height="' + (hh + 2).toFixed(1) + '" fill="url(#m3-bk)"/>';
+      return;
+    }
+    MP.glOff = true; gl.remove();   // no WebGL here: flat drawing from now on
+  }
   const T = MP_3D, P = function(x, y, z) { return mp3dPt(x, y, z, c); }, f = function(q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
   const rgb = MP.railRGB || [80, 60, 44];
   const band = function(inset, z0, z1) {   // a strip of the table's side between heights z0 and z1

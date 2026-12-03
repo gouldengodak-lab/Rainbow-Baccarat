@@ -6,7 +6,9 @@
     "noImplicitAny": false,
     "noEmit": true,
     "skipLibCheck": true,
-    "allowJs": false
+    "allowJs": false,
+    "module": "esnext",
+    "moduleResolution": "bundler"
   },
   "include": ["src/**/*.ts"]
 }
