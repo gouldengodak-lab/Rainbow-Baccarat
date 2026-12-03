@@ -1235,10 +1235,230 @@ function statsHandFromRow(r) {
     bettor: { name: name, id: String(r[LOG_COL.playerId] || '').slice(0, 64), bets: bets, ret: ret, wager: Number(r[LOG_COL.wager]) || 0, net: net } };
 }
 
+// =====================================================================================
+// TEST BOTS (owner only). Up to BOT_MAX server-side bots that sit at the multiplayer tables and
+// play every hand until stopped. They use exactly the same messages as the game (hello, sit, bet,
+// ready, done, clear), so tables, shoes and sheet logging behave as they do for people.
+// Control page: /bots?key=<BOT_KEY>  ·  API: /api/bots (header X-Bot-Key). Without the secret
+// BOT_KEY set on the worker, both answer 404.
+// Bots show in the sheet as Bot_1..Bot_5 with ipAddress 'bot'.
+// =====================================================================================
+const BOT_MAX = 5;
+const BOT_ALARM_MS = 20000;          // keeps the table server awake while bots play
+const BOT_EVENTS_KEEP = 80;
+
+function hubEvent(hub, text) {
+  if (!hub.events) hub.events = [];
+  hub.events.push({ t: Date.now(), text: text });
+  if (hub.events.length > BOT_EVENTS_KEEP) hub.events.shift();
+}
+
+class BotConn {
+  constructor(hub, n) {
+    this.hub = hub; this.n = n; this.name = 'Bot_' + n; this.ip = 'bot'; this.isBot = true;
+    this.closed = false; this.quitting = false; this.player = null; this.table = null;
+    this.balance = 1000; this.hands = 0; this.net = 0; this.rebuys = 0;
+    this.sitPending = false; this.bets = null; this.total = 0;
+  }
+  // The table talks to us through send(); answer on a later tick, like a real client would.
+  send(str) {
+    if (this.closed) return;
+    let m; try { m = JSON.parse(str); } catch (e) { return; }
+    const self = this;
+    setTimeout(function () { if (!self.closed) self.onMsg(m); }, 0);
+  }
+  act(msg) { if (!this.closed) mpHandleMessage(this.hub, this, msg); }
+  later(ms, fn) { const self = this; setTimeout(function () { if (!self.closed) fn.call(self); }, ms); }
+  start() { this.act({ t: 'hello', name: this.name }); }
+
+  onMsg(m) {
+    if (m.t === 'welcome') { hubEvent(this.hub, this.name + ' joined Table ' + m.table); this.trySit(m.players); }
+    else if (m.t === 'seated') { this.sitPending = false; if (m.seat >= 0) this.later(300 + mpRandInt(900), this.placeBets); }
+    else if (m.t === 'sitFail') { this.sitPending = false; this.later(200, function () { this.trySit(this.table ? this.table.roster() : []); }); }
+    else if (m.t === 'betting') { if (this.quitting) return this.close(); this.later(500 + mpRandInt(2000), this.placeBets); }
+    else if (m.t === 'deal') this.onDeal(m);
+    else if (m.t === 'players') { if (this.player && this.player.seat < 0 && !this.sitPending) this.trySit(m.players); }
+  }
+  trySit(players) {
+    if (!this.player || this.player.seat >= 0 || this.sitPending) return;
+    const taken = {}; (players || []).forEach(function (p) { taken[p.seat] = true; });
+    const free = []; for (let i = 0; i < MP_MAX_SEATS; i++) if (!taken[i]) free.push(i);
+    if (!free.length) return;
+    this.sitPending = true;
+    this.act({ t: 'sit', seat: free[mpRandInt(free.length)] });
+  }
+  placeBets() {
+    const p = this.player, t = this.table;
+    if (!p || !t || p.seat < 0 || p.ready || t.phase !== 'betting' || this.quitting) return;
+    if (this.balance < 150) { this.balance = 1000; this.rebuys++; hubEvent(this.hub, this.name + ' rebought ($1,000)'); }
+    const pick = function (arr) { return arr[mpRandInt(arr.length)]; };
+    const bets = {};
+    bets[mpRandInt(2) ? 'player' : 'banker'] = pick([10, 25, 25, 50, 100]);
+    if (mpRandInt(100) < 20) bets.tie = pick([5, 10]);
+    ['naturalTie', 'brokenRainbow', 'miniRainbow', 'playerRainbow', 'bankerRainbow', 'doubleRainbow'].forEach(function (k) {
+      if (mpRandInt(100) < 25) bets[k] = pick([5, 10]);
+    });
+    let total = 0; Object.keys(bets).forEach(function (k) { total += bets[k]; });
+    if (total > this.balance) { this.balance = 1000; this.rebuys++; }
+    this.bets = bets; this.total = total;
+    this.act({ t: 'bet', bets: bets, balance: Math.round((this.balance - total) * 100) / 100 });
+    this.later(150 + mpRandInt(600), function () { this.act({ t: 'ready' }); });
+  }
+  onDeal(m) {
+    const mine = this.player && (m.bettors || []).indexOf(this.player.seat) >= 0 && this.bets;
+    let net = 0;
+    if (mine) {
+      const ev = mpSplitPacket(m.packet);
+      let ret = 0, self = this;
+      Object.keys(this.bets).forEach(function (k) { ret += mpReturned(k, self.bets[k], ev); });
+      net = Math.round((ret - this.total) * 100) / 100;
+      this.balance = Math.round((this.balance + net) * 100) / 100;
+      this.net = Math.round((this.net + net) * 100) / 100;
+      this.hands++;
+    }
+    this.bets = null; this.total = 0;
+    // a short pause like a client's card animation, then report the result and clear the chips
+    this.later(700 + mpRandInt(800), function () {
+      this.act({ t: 'done', balance: this.balance, net: net });
+      this.later(200 + mpRandInt(300), function () {
+        this.act({ t: 'clear' });
+        if (this.quitting) this.later(100, this.close);
+      });
+    });
+  }
+  // Stop: leave now unless a hand is being dealt, in which case finish it first.
+  quit() {
+    this.quitting = true;
+    const ph = this.table ? this.table.phase : 'none';
+    if (ph !== 'dealing') this.close();
+  }
+  close() {
+    if (this.closed) return;
+    const tid = this.table ? this.table.id : '-';
+    this.closed = true;
+    if (this.table) this.table.leave(this);
+    const i = this.hub.bots.indexOf(this); if (i >= 0) this.hub.bots.splice(i, 1);
+    hubEvent(this.hub, this.name + ' left Table ' + tid);
+  }
+}
+
+function botSetCount(hub, n) {
+  n = Math.max(0, Math.min(BOT_MAX, Math.floor(Number(n) || 0)));
+  if (!hub.bots) hub.bots = [];
+  hub.botTarget = n;
+  try { hub.state.storage.put('bots:target', n); } catch (e) {}
+  const live = hub.bots.filter(function (b) { return !b.quitting; });
+  if (live.length < n) {
+    const used = {}; hub.bots.forEach(function (b) { used[b.n] = true; });
+    for (let i = live.length; i < n; i++) {
+      let k = 1; while (used[k]) k++; used[k] = true;
+      const b = new BotConn(hub, k); hub.bots.push(b); b.start();
+    }
+  } else if (live.length > n) {
+    live.sort(function (a, b) { return b.n - a.n; }).slice(0, live.length - n).forEach(function (b) { b.quit(); });
+  }
+  if (n > 0) { try { hub.state.storage.setAlarm(Date.now() + BOT_ALARM_MS); } catch (e) {} }
+  return n;
+}
+
+function botStatus(hub) {
+  const tables = hub.tables.map(function (t) {
+    const s = t.shoeRec, st = s.stats || mpEmptyStats();
+    return {
+      id: t.id, phase: t.phase, round: t.round, members: t.members.size,
+      seated: t.seats.map(function (p) { return p ? p.name : null; }),
+      shoeNo: s.no, shoeId: s.id, reason: s.reason, created: s.created,
+      indicator: s.order[0], burn: s.burn, nextPosition: s.pos + 1, cutPosition: s.order.length - MP_CUT + 1,
+      cardsLeftToCut: t.shoeLeft(), hands: st.hands, hits: st.hits, outcomes: st.outcomes,
+      planCheck: planCheck(planShoe(s.order, s.start), s.hands || []),
+      recent: (s.hands || []).slice(-8).reverse()
+    };
+  });
+  const bots = (hub.bots || []).map(function (b) {
+    return { name: b.name, table: b.table ? b.table.id : null, seat: b.player ? b.player.seat : null, balance: b.balance, net: b.net, hands: b.hands, rebuys: b.rebuys, quitting: b.quitting };
+  });
+  return { now: Date.now(), target: hub.botTarget || 0, bots: bots, tables: tables, events: (hub.events || []).slice().reverse() };
+}
+
+const BOT_PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Bot Lab · Rainbow Baccarat</title>
+<style>
+:root{--bg:#06140e;--card:#0d2a1d;--line:#1f4a35;--gold:#e8c766;--txt:#f3eee0;--dim:#9fb3a6;--r:#e5383b;--b:#2f6bea;--y:#f4b400;--g:#22a85a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:14px;max-width:760px;margin:auto}
+h1{font-size:20px;margin:4px 0 2px}h1 span{color:var(--gold)}.sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 0;min-width:48px;flex:1;background:#173a2a;color:var(--txt)}
+button.on{background:var(--gold);color:#1a1405}button.stop{background:var(--r);color:#fff;flex:2}
+.lbl{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}.kv b{color:var(--dim);font-weight:500}
+.chips span{display:inline-block;background:#173a2a;border-radius:999px;padding:2px 9px;margin:2px;font-size:12px}
+.ok{color:#5fd68f}.bad{color:#ff7a7a}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 3px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--dim);font-weight:500}
+.c{display:inline-block;width:22px;text-align:center;border-radius:4px;font-weight:700;font-size:11px;margin:1px;color:#fff}
+.cR{background:var(--r)}.cB{background:var(--b)}.cY{background:var(--y);color:#222}.cG{background:var(--g)}
+.ev{font-size:12px;color:var(--dim);max-height:220px;overflow:auto}.ev div{padding:2px 0;border-top:1px solid var(--line)}
+.err{color:#ff7a7a;font-weight:700}
+</style></head><body>
+<h1>Bot Lab <span>· Rainbow Baccarat</span></h1>
+<div class="sub">Bots play the live multiplayer tables until you stop them. Private: needs your key.</div>
+<div class="card"><div class="lbl">Bots at the tables</div>
+<div class="row" id="btns"></div>
+<div class="row" style="margin-top:8px"><button class="stop" onclick="setN(0)">STOP ALL BOTS</button></div>
+<div id="msg" class="sub" style="margin:8px 0 0"></div></div>
+<div id="tables"></div>
+<div class="card"><div class="lbl">Bots</div><div id="bots" class="sub" style="margin:0">—</div></div>
+<div class="card"><div class="lbl">Events</div><div id="events" class="ev"></div></div>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+history.replaceState(null, '', location.pathname + '?key=' + encodeURIComponent(KEY));
+let target = 0;
+function el(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function cards(str){return String(str||'').split(', ').filter(Boolean).map(function(c){const p=c.split(' ');const k=p[0][0];return '<span class="c c'+k+'">'+esc(p[1]||'')+'</span>'}).join('')}
+function money(n){return (n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2})}
+function drawBtns(){let h='';for(let i=1;i<=5;i++)h+='<button class="'+(i===target?'on':'')+'" onclick="setN('+i+')">'+i+'</button>';el('btns').innerHTML=h}
+async function api(body){
+  const r = await fetch('/api/bots',{method:body?'POST':'GET',headers:{'X-Bot-Key':KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  if(!r.ok) throw new Error(r.status===404?'Wrong key (or BOT_KEY not set on the worker)':'HTTP '+r.status);
+  return r.json();
+}
+async function setN(n){ el('msg').textContent='Setting '+n+' bot'+(n===1?'':'s')+'…'; try{ render(await api({action:'set',count:n})); el('msg').textContent=n?n+' bot'+(n===1?'':'s')+' playing. They keep going until you stop them.':'Bots stopping (any bot in a hand finishes it first).'; }catch(e){ el('msg').innerHTML='<span class="err">'+esc(e.message)+'</span>'; } }
+function render(s){
+  target=s.target; drawBtns();
+  el('tables').innerHTML = s.tables.length ? s.tables.map(function(t){
+    const hits=Object.keys(t.hits||{}).map(k=>'<span>'+esc(k)+' '+t.hits[k]+'</span>').join('')||'<span>none yet</span>';
+    const okc=/^MATCH/.test(t.planCheck)?'ok':'bad';
+    const rows=(t.recent||[]).map(h=>'<tr><td>'+h.n+'</td><td>'+cards(h.player)+'<br>'+cards(h.banker)+'</td><td>'+h.ps+'–'+h.bs+'<br>'+esc(h.outcome)+'</td><td>'+esc(h.hits)+'<br><span style="color:#9fb3a6">'+esc(h.positions)+'</span></td></tr>').join('');
+    return '<div class="card"><div class="lbl">Table '+t.id+' · '+esc(t.phase)+' · round '+t.round+'</div>'+
+      '<div class="kv"><b>Shoe</b><span>#'+t.shoeNo+' · '+esc(t.shoeId)+'</span><b>Started because</b><span>'+esc(t.reason)+'</span>'+
+      '<b>Indicator / burn</b><span>'+esc(t.indicator)+' · '+t.burn+' burned</span><b>Next card</b><span>position '+t.nextPosition+' of 384 · '+t.cardsLeftToCut+' left before cut ('+t.cutPosition+')</span>'+
+      '<b>Hands this shoe</b><span>'+t.hands+'</span><b>Plan check</b><span class="'+okc+'">'+esc(t.planCheck)+'</span>'+
+      '<b>Seats</b><span>'+t.seated.map((n,i)=>n?(i+':'+esc(n)):null).filter(Boolean).join(' · ')+' ('+t.members+' connected)</span></div>'+
+      '<div class="chips" style="margin:8px 0">'+hits+'</div>'+
+      (rows?'<table><tr><th>#</th><th>Player / Banker</th><th>Score</th><th>Hits · positions</th></tr>'+rows+'</table>':'')+'</div>';
+  }).join('') : '<div class="card sub" style="margin-bottom:12px">No tables open right now.</div>';
+  el('bots').innerHTML = s.bots.length ? s.bots.map(b=>esc(b.name)+' · T'+(b.table||'-')+' seat '+(b.seat==null||b.seat<0?'-':b.seat)+' · '+b.hands+' hands · '+money(b.balance)+' (net '+money(b.net)+(b.rebuys?', '+b.rebuys+' rebuys':'')+')'+(b.quitting?' · leaving':'')).join('<br>') : 'No bots running.';
+  el('events').innerHTML = s.events.map(e=>'<div>'+new Date(e.t).toLocaleTimeString()+' · '+esc(e.text)+'</div>').join('') || '<div>Nothing yet.</div>';
+}
+async function poll(){ try{ render(await api()); }catch(e){ el('msg').innerHTML='<span class="err">'+esc(e.message)+'</span>'; } setTimeout(poll, 3000); }
+drawBtns(); poll();
+</script></body></html>`;
+
+async function botKeyOk(env, given) {
+  const want = String(env.BOT_KEY || '');
+  given = String(given || '');
+  if (!want || given.length !== want.length) return false;
+  const a = enc.encode(given), b = enc.encode(want);
+  if (crypto.subtle.timingSafeEqual) return crypto.subtle.timingSafeEqual(a, b);
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0;
+}
+
+
 // Durable Object: holds every table (one instance is plenty for this game)
 export class TableHub {
   constructor(state, env) {
-    this.hub = { tables: [], env: env, state: state, savedShoes: new Map(), savedRoads: new Map(), savedTrays: new Map() };
+    this.hub = { tables: [], env: env, state: state, savedShoes: new Map(), savedRoads: new Map(), savedTrays: new Map(), bots: [], events: [], botTarget: 0 };
     const hub = this.hub;
     state.blockConcurrencyWhile(async function () {
       const shoes = await state.storage.list({ prefix: 'shoe:' });
@@ -1248,6 +1468,9 @@ export class TableHub {
       const trays = await state.storage.list({ prefix: 'tray:' });
       trays.forEach(function (v, k) { hub.savedTrays.set(Number(k.slice(5)), v); });
       hub.cage = (await state.storage.get('cage')) || null;   // the cage carries on exactly as it was left
+      // test bots that were running before a restart come back on their own
+      hub.botTarget = Number(await state.storage.get('bots:target')) || 0;
+      if (hub.botTarget > 0) setTimeout(function () { botSetCount(hub, hub.botTarget); }, 50);
     });
     // Single-player shoe pool (used by the 'sp-shoes' instance of this object).
     this.spShoes = new Map(); this.spCount = 0;
@@ -1466,6 +1689,14 @@ export class TableHub {
     return { since: st.since, updated: st.updated, modes: st.modes, tables: st.tables, tray: st.tray, shoes: st.shoes, players: players.slice(0, 1500), playerCount: players.length, days: days.reverse(),
       import: { done: imp.done, tab: imp.tab, rows: imp.rows, hands: imp.hands, shoes: imp.shoes, cutoff: imp.cutoff, finished: imp.finished || null } };
   }
+  // Wakes the table server while bots play; brings them back if it restarted.
+  async alarm() {
+    const hub = this.hub;
+    if (!(hub.botTarget > 0)) return;
+    const live = (hub.bots || []).filter(function (b) { return !b.quitting; }).length;
+    if (live < hub.botTarget) botSetCount(hub, hub.botTarget);
+    else await hub.state.storage.setAlarm(Date.now() + BOT_ALARM_MS);
+  }
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/stats/record') return new Response(JSON.stringify(await this.statsRecord(await request.json().catch(function () { return {}; }))), { headers: { 'Content-Type': 'application/json' } });
@@ -1499,6 +1730,13 @@ export class TableHub {
     }
     if (url.pathname === '/api/deal' && request.method === 'POST') return this.spDeal(request);
     if (url.pathname === '/api/deal/release' && request.method === 'POST') return this.spRelease(request);
+    if (url.pathname === '/api/bots') {   // the worker only forwards this after checking BOT_KEY
+      if (request.method === 'POST') {
+        const body = await request.json().catch(function () { return {}; });
+        if (body && body.action === 'set') botSetCount(this.hub, body.count);
+      }
+      return new Response(JSON.stringify(botStatus(this.hub)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/health') {
       const players = this.hub.tables.reduce(function (n, t) { return n + t.members.size; }, 0);
       return new Response(JSON.stringify({ ok: true, tables: this.hub.tables.length, players: players }), { headers: { 'Content-Type': 'application/json' } });
@@ -1772,6 +2010,17 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
+
+    // ---- Owner-only test bots: 404 for everyone without the BOT_KEY secret ----
+    if (url.pathname === "/bots" || url.pathname === "/api/bots") {
+      const key = url.pathname === "/bots" ? url.searchParams.get("key") : request.headers.get("X-Bot-Key");
+      if (!env.TABLES || !(await botKeyOk(env, key))) return new Response("Not Found", { status: 404 });
+      if (url.pathname === "/bots") {
+        return new Response(BOT_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" } });
+      }
+      return env.TABLES.get(env.TABLES.idFromName("hub")).fetch(request);
+    }
+
 
     // ---- Multiplayer tables: WebSocket upgrade handed to the TableHub Durable Object ----
     if (url.pathname === "/mp") {
