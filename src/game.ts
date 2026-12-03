@@ -4529,7 +4529,7 @@ function mp3dDraw() {
   MP.gl = false; mp3dFloor(c, st);
   if (gl && !MP.glOff) {
     let ok = false;
-    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, plate: mpThemePlate() }); } catch (e) { ok = false; }
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, cups: mpCupPts() }); } catch (e) { ok = false; }
     if (ok) {
       MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
       st.classList.add('gl');   // (the 3D table has its own raised back rail; the flat one is hidden in table view)
@@ -6207,7 +6207,7 @@ function mpContactSvg() {
     blob(2440, 650, 250, 120, .85) + blob(2400, 470, 190, 190, .45) +
     blob(560, 590, 190, 95, .85) + blob(560, 430, 150, 170, .4) +
     blob(1519, 590, 470, 40, .6) +
-    mpCupsSvg() + '</svg>';
+    '<g class="mp-cups">' + mpCupsSvg() + '</g></svg>';
 }
 // The padded leather rail along the dealer's side. The felt is the scene's flat plane, so the rail's upright face and its
 // rounded top are laid out behind the back edge at the depth they appear at from the table-view camera.
@@ -6220,6 +6220,21 @@ function mpBackRailSvg(x0, x1) {
     '<div class="mp-ledge-sh" style="left:' + (x0 + 120) + 'px;top:' + MP_FELT_BACK + 'px;width:' + (x1 - x0 - 240) + 'px"></div>';
 }
 // Six brass cup holders set into the players' rail, one at each seat (to the player's right)
+function mpCupPts() {   // where the six cup holders sit (table units)
+  const T = MP_3D, rc = 1688, out = [];
+  for (let i = 0; i < MP_ANG.length && i < 6; i++) { const a = (MP_ANG[i] - 9) * Math.PI / 180; out.push([T.PX + rc * Math.sin(a), T.CY + rc * Math.cos(a)]); }
+  return out;
+}
+// The felt picture with its painted rail cut away (table view with the 3D table, which draws a real padded rail):
+// just the felt, out to the rail's inner edge, and straight across the back
+const MP_RAIL_IN = 1600;
+function mpFeltClip() {
+  const T = MP_3D, r = MP_RAIL_IN, o = 300, pts = [];   // (the picture sits 300px left of the scene's origin)
+  pts.push([T.PX - r, MP_FELT_BACK]);
+  for (let i = 0; i <= 90; i++) { const t = Math.PI - i * Math.PI / 90; pts.push([T.PX + r * Math.cos(t), T.CY + r * Math.sin(t)]); }
+  pts.push([T.PX + r, MP_FELT_BACK]);
+  return 'polygon(' + pts.map(function(q) { return (q[0] + o).toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }).join(',') + ')';
+}
 function mpCupsSvg() {
   const T = MP_3D, rc = 1688, r = 54;
   let o = '<defs><radialGradient id="mpcup-b" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e0b65a"/><stop offset=".75" stop-color="#9a6e22"/><stop offset="1" stop-color="#5a3f10"/></radialGradient>' +
@@ -6242,7 +6257,7 @@ function mpBuildScene() {
   const letters = 'RAINBOW'.split('');
   const lc = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#a855f7'];
   scene.insertAdjacentHTML('beforeend',
-    '<img class="mp-plate" alt="" src="'+mpThemePlate()+'">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() +
+    '<img class="mp-plate" alt="" style="--rclip:' + mpFeltClip() + '" src="'+mpThemePlate()+'">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() +
     mpContactSvg() + '<div class="mp-pbdec">' + mpPayCardSvg() + mpBackRailSvg(MP_3D.PX - MP_3D.R, MP_3D.PX + MP_3D.R) + mpTrayChipsSvg() + mpShoeSvg() + mpDiscardSvg() + mpDeckFlySvg() + mpOvArchSvg() + '<div class="pbi" style="left:' + (1500 - 310 * MP_OV_S) + 'px;top:' + MP_OV_TOP + 'px"><div class="d">' + mpEmblem('player') + '</div><div class="ovc" id="mp-ovc-player"></div><div class="n">PLAYER<span class="osc"></span></div></div>' +
     '<div class="pbi b" style="left:' + (1500 + 310 * MP_OV_S) + 'px;top:' + MP_OV_TOP + 'px"><div class="d">' + mpEmblem('banker') + '</div><div class="ovc" id="mp-ovc-banker"></div><div class="n">BANKER<span class="osc"></span></div></div></div>' +
     mpBandSvg() +
@@ -6979,7 +6994,7 @@ function mpDeckSync(left, animate) {
 }
 // The dealer's chip tray (table view): a rendered brushed-metal tray holding our own chips
 const MP_TRAY_IMG = '/assets/tray-full.webp';
-const MP_TRAY_Y = 318;   // set into the felt at the back, its back edge against the rail, as on a real table
+const MP_TRAY_Y = 350;   // on the felt at the back, just clear of the rail
 // The dealer's chip tray is live: an empty tray with each tube's chips drawn over it from the painted full tray.
 // A tube fills from the dealer's end (the back, under the tray's lip) out toward the player, so the chip you see face-on
 // is always the one nearest the player: taking a chip away brings that face one chip closer to the dealer.

@@ -5,7 +5,7 @@
 // Built by tools/build.mjs into js/table3d.js, which sets window.RB3D (game.ts falls back to its flat drawing without it).
 import {
   WebGLRenderer, Scene, Camera, Group, Mesh, InstancedMesh, BufferGeometry, Float32BufferAttribute, LatheGeometry,
-  TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, PMREMGenerator, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, CanvasTexture,
+  TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, CircleGeometry, PMREMGenerator, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, CanvasTexture,
   TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight,
   DirectionalLight, PointLight, ACESFilmicToneMapping, Shape, ShapeGeometry, DoubleSide
 } from 'three';
@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 type T3 = { A: number; P: number; PX: number; PY: number; R: number; CY: number; TOP: number; SIDE: number; BAND: number; FLOOR: number };
 type Cam = { A: number; k: number; tx: number; ty: number; W: number; H: number };
 type Floor = { back: number; near: number; front: number; half: number; tile: number; carpet: string };
-type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor; plate?: string };
+type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor; cups?: number[][] };
 
 let renderer: WebGLRenderer = null, scene: Scene, camera: Camera, root: Group, built = '', failed = false;
 let railMat: MeshStandardMaterial, carpetTex: Texture = null, carpetUrl = '', last: Opts = null;
@@ -23,7 +23,7 @@ const floorMats: { carpet: MeshBasicMaterial; haze: MeshBasicMaterial } = { carp
 // The rail's outer edge, pulled in by `inset`: a closed D, as a real table is built. The front is the half circle and
 // straight sides (as mp3dRim in game.ts); the rail then turns round two rounded back corners and runs straight along
 // the dealer's side, behind the felt's back edge. Starts and ends in the middle of the back.
-const FELT_BACK = 320, RAIL_W = 165, CORNER = 240;   // felt's back edge (the rail's inner edge there); rail width; outer corner radius
+const FELT_BACK = 320, RAIL_W = 168, CORNER = 240;   // felt's back edge (the rail's inner edge there); rail width; outer corner radius
 function rim(T: T3, inset: number): number[][] {
   const r = T.R - inset, yb = FELT_BACK - RAIL_W + inset, rc = CORNER - inset, pts: number[][] = [];
   const xl = T.PX - r, xr = T.PX + r, step = 60;
@@ -92,17 +92,23 @@ function bandUV(g: BufferGeometry, rings: number, n: number, rep: number) {
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
 }
 
-function build(T: T3) {
+function build(T: T3, cups: number[][]) {
   if (root) { scene.remove(root); root.traverse(function(o: any) { if (o.geometry) o.geometry.dispose(); }); }
   root = new Group(); root.matrixAutoUpdate = false; scene.add(root);
   const zU = -(T.SIDE + T.BAND), zF = -T.FLOOR, y0 = (T.TOP + T.CY + T.R) / 2;
-  // the padded rail, all the way round: its top (under the felt picture at the front and sides; seen along the back
-  // and round the back corners), then its side: rolls over, bulges out, tucks back under to the trim.
-  // Leather: the felt picture's own front rail (see railTex), so back and front match.
-  railMat = new MeshStandardMaterial({ color: 0x50392a, roughness: 0.55, metalness: 0.0, side: DoubleSide });
-  { const prof = [[RAIL_W, 0], [RAIL_W - 30, 3], [110, 6], [60, 6], [25, 4], [10, 1], [2, -8], [-4, -24], [-6, -44], [-3, -64], [4, -80], [12, -T.SIDE]];
-    const vs = [0, 0.18, 0.4, 0.62, 0.8, 0.9, 0.96, 1, 1, 1, 1, 1];
-    root.add(new Mesh(edgeSkin(T, prof, vs, 420), railMat)); }
+  // the padded rail, all the way round, in slate-grey leather: from the felt's edge it swells up into a padded crown,
+  // rolls over the outside and tucks back under to the trim
+  railMat = new MeshStandardMaterial({ map: leatherTex(false), normalMap: leatherTex(true), normalScale: new Vector2(0.55, 0.55), roughness: 0.5, metalness: 0.0, side: DoubleSide });
+  { const prof = [[RAIL_W, 0], [RAIL_W - 6, 9], [RAIL_W - 20, 21], [RAIL_W - 42, 31], [RAIL_W - 70, 36], [RAIL_W - 100, 35], [RAIL_W - 128, 28], [RAIL_W - 150, 16], [RAIL_W - 162, 2], [2, -12], [-3, -28], [-5, -46], [-3, -64], [4, -80], [12, -T.SIDE]];
+    const vs: number[] = [0]; for (let j = 1; j < prof.length; j++) vs.push(vs[j - 1] + Math.hypot(prof[j][0] - prof[j - 1][0], prof[j][1] - prof[j - 1][1]) / 300);
+    root.add(new Mesh(edgeSkin(T, prof, vs, 300), railMat)); }
+  // brass cup holders set into the crown of the rail
+  if (cups) { const brass = new MeshStandardMaterial({ color: 0xd9ab45, roughness: 0.25, metalness: 1.0 }), hole = new MeshBasicMaterial({ color: 0x060504 });
+    cups.forEach(function(q) {
+      const rimM = new Mesh(new TorusGeometry(48, 9, 10, 32), brass); rimM.position.set(q[0], q[1], 34); root.add(rimM);
+      const cupM = new Mesh(new CylinderGeometry(44, 40, 60, 28, 1, true), brass); cupM.rotation.x = Math.PI / 2; cupM.position.set(q[0], q[1], 6); root.add(cupM);
+      const bot = new Mesh(new CircleGeometry(42, 28), hole); bot.position.set(q[0], q[1], 37); root.add(bot);   // the cup's dark inside, seen from above
+    }); }
   // trim band (wood) with a row of studs
   { const prof = [[12, -T.SIDE], [14, -T.SIDE - 6], [14, zU + 6], [18, zU]], g = edgeSkin(T, prof);
     bandUV(g, prof.length, rim(T, 0).length, 18);
@@ -175,29 +181,48 @@ function buildFloor(T: T3, F: Floor) {
   const hm = new Mesh(quad(), floorMats.haze); hm.renderOrder = 1; grp.add(hm);
 }
 
-// Leather for the rail: a straight piece of the front rail cut from the felt picture (just under the middle, where it
-// runs straight), laid end to end with every other piece mirrored so there are no seams. Row 0 = the rail's inner edge.
-let railTex: CanvasTexture = null, railTexSrc = '';
-function loadRailTex(src: string) {
-  if (!src || src === railTexSrc) return; railTexSrc = src;
-  const im = new Image();
-  im.onload = function() {
-    const sx = 1215, sw = 280, sy = 1566, sh = 104, cv = document.createElement('canvas'); cv.width = sw * 2; cv.height = sh;
-    const cx = cv.getContext('2d'); cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
-    cx.save(); cx.translate(sw * 2, 0); cx.scale(-1, 1); cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); cx.restore();
-    if (railTex) railTex.dispose();
-    railTex = new CanvasTexture(cv); railTex.colorSpace = SRGBColorSpace; railTex.wrapS = RepeatWrapping; railTex.anisotropy = 4; railTex.flipY = false;
-    if (railMat) { railMat.map = railTex; railMat.color.set(0x9c948c); railMat.needsUpdate = true; }
-    if (last) draw(last);
-  };
-  im.src = src;
+// Leather: slate grey with a fine pebbled grain (and the grain's bumps as a normal map, so the light picks it out)
+let leatherH: HTMLCanvasElement = null;
+function leatherTex(normal: boolean): CanvasTexture {
+  const N = 256;
+  if (!leatherH) {   // height map: soft pebbles, tiling
+    leatherH = document.createElement('canvas'); leatherH.width = leatherH.height = N; const cx = leatherH.getContext('2d');
+    cx.fillStyle = '#808080'; cx.fillRect(0, 0, N, N);
+    let s = 9001; const rnd = function() { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 2600; i++) {
+      const x = rnd() * N, y = rnd() * N, r = 1.5 + rnd() * 3.2, v = Math.round(110 + rnd() * 90);
+      [-N, 0, N].forEach(function(ox) { [-N, 0, N].forEach(function(oy) {
+        const g = cx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        g.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',.9)'); g.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(x + ox, y + oy, r, 0, 7); cx.fill();
+      }); });
+    }
+  }
+  const src = leatherH.getContext('2d').getImageData(0, 0, N, N).data, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const cx = cv.getContext('2d'), im = cx.createImageData(N, N), h = function(x, y) { return src[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = (y * N + x) * 4;
+    if (normal) {
+      const dx = (h(x + 1, y) - h(x - 1, y)) * 2.2, dy = (h(x, y + 1) - h(x, y - 1)) * 2.2, l = Math.hypot(dx, dy, 1);
+      im.data[k] = Math.round((-dx / l * 0.5 + 0.5) * 255); im.data[k + 1] = Math.round((-dy / l * 0.5 + 0.5) * 255); im.data[k + 2] = Math.round((1 / l * 0.5 + 0.5) * 255);
+    } else {
+      const v = h(x, y) - 0.5;   // slate grey, the pebbles a touch lighter, the creases between them darker
+      im.data[k] = Math.round(50 + v * 26); im.data[k + 1] = Math.round(58 + v * 28); im.data[k + 2] = Math.round(66 + v * 30);
+    }
+    im.data[k + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0);
+  const t = new CanvasTexture(cv); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; t.repeat.set(2, 2);
+  if (!normal) t.colorSpace = SRGBColorSpace;
+  return t;
 }
 
 function init(canvas: HTMLCanvasElement): boolean {
   if (renderer) return true;
   if (failed) return false;
   try {
-    renderer = new WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    renderer = new WebGLRenderer({ canvas: canvas, antialias: (window.devicePixelRatio || 1) < 2,   // (sharp screens don't need it, and it costs phone memory)
+      alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   } catch (e) { failed = true; return false; }
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -218,12 +243,9 @@ function draw(o: Opts): boolean {
   if (!canvas || !init(canvas)) return false;
   last = o;
   const T = o.T, c = o.cam, W = Math.max(1, Math.round(c.W)), H = Math.max(1, Math.round(c.H));
-  const key = JSON.stringify(T);
-  if (built !== key) { build(T); built = key; buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
+  const key = JSON.stringify(T) + JSON.stringify(o.cups || []);
+  if (built !== key) { build(T, o.cups); built = key; buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
   else if ((root as any)._f !== JSON.stringify(o.floor)) { buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
-  loadRailTex(o.plate);
-  if (railTex && railMat.map !== railTex) { railMat.map = railTex; railMat.needsUpdate = true; }
-  if (railMat.map) railMat.color.set(0x9c948c); else railMat.color.setRGB(o.rail[0] / 255, o.rail[1] / 255, o.rail[2] / 255, SRGBColorSpace);
   // table -> camera space: about the pivot, tilt by A, the eye P in front. Screen x = tx + k*P*X/(-Z), y = ty - k*P*Y/(-Z).
   const a = T.A * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
   root.matrix.set(
@@ -240,7 +262,8 @@ function draw(o: Opts): boolean {
     0, 0, -1, 0);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+  if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
+  if (canvas.width !== Math.floor(W * dpr) || canvas.height !== Math.floor(H * dpr)) renderer.setSize(W, H, false);   // (resizing reallocates the canvas)
   renderer.render(scene, camera);
   return true;
 }

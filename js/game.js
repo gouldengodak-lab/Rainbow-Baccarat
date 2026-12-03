@@ -4150,7 +4150,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     if (gl && !MP.glOff) {
       let ok = false;
       try {
-        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, plate: mpThemePlate() });
+        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, cups: mpCupPts() });
       } catch (e) {
         ok = false;
       }
@@ -6566,12 +6566,33 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="url(#mpao-b)" opacity="' + a + '"/>';
     };
     return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + " " + MP_SH + '" overflow="visible" aria-hidden="true"><defs><radialGradient id="mpao-b"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".55" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="mpao-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".3" stop-color="#3a2c20" stop-opacity=".9"/><stop offset=".55" stop-color="#8a6a44" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="mpao-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="' + x0 + '" y="' + T.TOP + '" width="' + (x1 - x0) + '" height="260" fill="url(#mpao-t)" opacity=".55"/>' + // under the shoe, the discard rack and the tray
-    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 590, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
+    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 590, 470, 40, 0.6) + '<g class="mp-cups">' + mpCupsSvg() + "</g></svg>";
   }
   const MP_FELT_BACK = 320;
   function mpBackRailSvg(x0, x1) {
     const d = 165;
     return '<div class="mp-brail" style="left:' + x0 + "px;top:" + (MP_FELT_BACK - d) + "px;width:" + (x1 - x0) + "px;height:" + d + 'px"></div><div class="mp-ledge-sh" style="left:' + (x0 + 120) + "px;top:" + MP_FELT_BACK + "px;width:" + (x1 - x0 - 240) + 'px"></div>';
+  }
+  function mpCupPts() {
+    const T = MP_3D, rc = 1688, out = [];
+    for (let i = 0; i < MP_ANG.length && i < 6; i++) {
+      const a = (MP_ANG[i] - 9) * Math.PI / 180;
+      out.push([T.PX + rc * Math.sin(a), T.CY + rc * Math.cos(a)]);
+    }
+    return out;
+  }
+  const MP_RAIL_IN = 1600;
+  function mpFeltClip() {
+    const T = MP_3D, r = MP_RAIL_IN, o = 300, pts = [];
+    pts.push([T.PX - r, MP_FELT_BACK]);
+    for (let i = 0; i <= 90; i++) {
+      const t = Math.PI - i * Math.PI / 90;
+      pts.push([T.PX + r * Math.cos(t), T.CY + r * Math.sin(t)]);
+    }
+    pts.push([T.PX + r, MP_FELT_BACK]);
+    return "polygon(" + pts.map(function(q) {
+      return (q[0] + o).toFixed(1) + "px " + q[1].toFixed(1) + "px";
+    }).join(",") + ")";
   }
   function mpCupsSvg() {
     const T = MP_3D, rc = 1688, r = 54;
@@ -6591,7 +6612,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     const lc = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#a855f7"];
     scene.insertAdjacentHTML(
       "beforeend",
-      '<img class="mp-plate" alt="" src="' + mpThemePlate() + '">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() + mpContactSvg() + '<div class="mp-pbdec">' + mpPayCardSvg() + mpBackRailSvg(MP_3D.PX - MP_3D.R, MP_3D.PX + MP_3D.R) + mpTrayChipsSvg() + mpShoeSvg() + mpDiscardSvg() + mpDeckFlySvg() + mpOvArchSvg() + '<div class="pbi" style="left:' + (1500 - 310 * MP_OV_S) + "px;top:" + MP_OV_TOP + 'px"><div class="d">' + mpEmblem("player") + '</div><div class="ovc" id="mp-ovc-player"></div><div class="n">PLAYER<span class="osc"></span></div></div><div class="pbi b" style="left:' + (1500 + 310 * MP_OV_S) + "px;top:" + MP_OV_TOP + 'px"><div class="d">' + mpEmblem("banker") + '</div><div class="ovc" id="mp-ovc-banker"></div><div class="n">BANKER<span class="osc"></span></div></div></div>' + mpBandSvg() + mpDecorHtml() + '<div class="mp-center"><div class="mp-hand" id="mp-c-player"><div class="lbl">PLAYER<span class="sc" style="display:none"></span></div><div class="cards"></div></div><div class="mp-sep"></div><div class="mp-hand" id="mp-c-banker"><div class="lbl">BANKER<span class="sc" style="display:none"></span></div><div class="cards"></div></div></div>'
+      '<img class="mp-plate" alt="" style="--rclip:' + mpFeltClip() + '" src="' + mpThemePlate() + '">' + mpLedRingSvg() + mpFeltGrainSvg() + mpPotsSvg() + mpSvFeltSvg() + mpContactSvg() + '<div class="mp-pbdec">' + mpPayCardSvg() + mpBackRailSvg(MP_3D.PX - MP_3D.R, MP_3D.PX + MP_3D.R) + mpTrayChipsSvg() + mpShoeSvg() + mpDiscardSvg() + mpDeckFlySvg() + mpOvArchSvg() + '<div class="pbi" style="left:' + (1500 - 310 * MP_OV_S) + "px;top:" + MP_OV_TOP + 'px"><div class="d">' + mpEmblem("player") + '</div><div class="ovc" id="mp-ovc-player"></div><div class="n">PLAYER<span class="osc"></span></div></div><div class="pbi b" style="left:' + (1500 + 310 * MP_OV_S) + "px;top:" + MP_OV_TOP + 'px"><div class="d">' + mpEmblem("banker") + '</div><div class="ovc" id="mp-ovc-banker"></div><div class="n">BANKER<span class="osc"></span></div></div></div>' + mpBandSvg() + mpDecorHtml() + '<div class="mp-center"><div class="mp-hand" id="mp-c-player"><div class="lbl">PLAYER<span class="sc" style="display:none"></span></div><div class="cards"></div></div><div class="mp-sep"></div><div class="mp-hand" id="mp-c-banker"><div class="lbl">BANKER<span class="sc" style="display:none"></span></div><div class="cards"></div></div></div>'
     );
     const tpl = mpMakeGhostTemplate();
     const slots = [];
@@ -7452,7 +7473,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     MP.deckRaf = requestAnimationFrame(step);
   }
   const MP_TRAY_IMG = "/assets/tray-full.webp";
-  const MP_TRAY_Y = 318;
+  const MP_TRAY_Y = 350;
   const MP_TRAY_EMPTY_IMG = "/assets/tray-empty.webp";
   const MP_TRQ = {
     D: [1, 5, 25, 100, 500, 100, 25, 5, 5, 1],
