@@ -584,6 +584,30 @@ function loadSavedUsername() {
   }
 }
 
+// A new player's name: the kind of device they're on plus a number (e.g. "iPhone 4821"). Browsers never reveal a
+// device's own name ("Ryan's iPhone"), so its type is the closest we can get. Players can rename from the top bar.
+function deviceHandle() {
+  const ua = navigator.userAgent || '';
+  let kind = '';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) kind = 'iPad';
+  else if (/iPhone|iPod/.test(ua)) kind = 'iPhone';
+  else if (/Android/.test(ua)) {
+    const m = /Android[^;)]*;\s*([^;)]+?)\s*(?:Build|\))/.exec(ua), model = m ? m[1].trim() : '';
+    if (/^Pixel/i.test(model)) kind = model.replace(/^(Pixel\s*\w*).*$/i, '$1');
+    else if (/^SM-/i.test(model)) kind = 'Galaxy';
+    else kind = 'Android';
+  }
+  else if (/Macintosh/.test(ua)) kind = 'Mac';
+  else if (/Windows/.test(ua)) kind = 'PC';
+  else if (/CrOS/.test(ua)) kind = 'Chromebook';
+  else if (/Linux/.test(ua)) kind = 'Linux';
+  kind = sanitizeUsername(kind).slice(0, 12) || 'Player';
+  return kind + ' ' + Math.floor(1000 + Math.random() * 9000);
+}
+
+let rbNewPlayer = false;   // true on a player's very first visit (they get the tutorial offer)
+let rbRenaming = false;    // the name box is open to change the name, not to pick one before playing
+
 function persistUsernameLocally(name) {
   try {
     window.localStorage.setItem('rb_player_username', name);
@@ -1480,13 +1504,18 @@ function renderLeaderboardModal() {
   });
 }
 
-function openUsernameModal() {
+function openUsernameModal(renaming?: boolean) {
   const modal = document.getElementById('username-modal');
   const input = document.getElementById('username-input');
   const errEl = document.getElementById('username-error');
 
+  rbRenaming = !!renaming;
+  modal.classList.toggle('rb-rename', rbRenaming);
+  document.getElementById('username-modal-title').textContent = rbRenaming ? 'CHANGE YOUR NAME' : 'WELCOME TO RAINBOW BACCARAT';
+  document.getElementById('btn-skip-guest').textContent = rbRenaming ? 'Cancel' : 'Play as Guest';
+  document.getElementById('btn-save-username').textContent = rbRenaming ? 'Save name' : 'Enter table →';
   errEl.classList.add('hidden');
-  input.value = generateRandomHandle();
+  input.value = rbRenaming ? (state.username || '') : generateRandomHandle();
 
   modal.style.display = 'flex';
   modal.classList.remove('hidden');
@@ -1520,6 +1549,12 @@ function completeUsernameEntry(chosenName) {
   syncPlayerScoreToCloud();
 
   renderLeaderboardModal();
+
+  if (rbRenaming) {   // a new name from the top bar: the table hears it at once; nothing else changes
+    rbRenaming = false;
+    mpSend({ t: 'name', name: finalName });
+    return;
+  }
 
   // Tutorial prompt appears only right after the first-run username selection.
   if (MP.pendingJoin) { mpJoin(); } else { openTutorialPromptModal(); }
@@ -3770,14 +3805,24 @@ function initApp() {
 
   // First run = no saved username. Returning players keep their saved name
   // and never see the username / tutorial prompts again.
-  const savedHandle = loadSavedUsername();
-  if (savedHandle) {
-    state.username = savedHandle;
-    document.getElementById('hud-username').textContent = savedHandle;
+  let savedHandle = loadSavedUsername();
+  if (!savedHandle) {   // first visit: named after the device; they can change it from the top bar
+    savedHandle = deviceHandle();
+    persistUsernameLocally(savedHandle);
+    rbNewPlayer = true;
   }
+  state.username = savedHandle;
+  const hudName = document.getElementById('hud-username');
+  hudName.textContent = savedHandle;
+  hudName.title = 'Tap to change your name';
+  hudName.addEventListener('click', function(e) { e.stopPropagation(); openUsernameModal(true); });
   closeUsernameModal();   // a first-time player picks a handle after choosing a game (see rbIntroPick)
   initModeSelect();
-  try { rbIntroShow(); } catch (e) { console.error('opening screen', e); MP.introUsed = false; document.body.classList.remove('rb-intro'); rbIntroHome(); showModeModal(); }
+  // The opening screen is the pop-up menu (the black felt, seen from a seat): SINGLE PLAYER goes straight into single
+  // player, MULTIPLAYER goes to the live table to pick a seat. (rbIntroShow, the live-table menu, is no longer used.)
+  let menuErr = '';
+  try { menuErr = sessionStorage.getItem('rb_menu_err') || ''; if (menuErr) sessionStorage.removeItem('rb_menu_err'); } catch (e) {}
+  showModeModal(menuErr);
 
   initFirebaseLeaderboard();
   initGlobalProgressive();
@@ -3799,6 +3844,7 @@ function initApp() {
   });
 
   document.getElementById('btn-skip-guest').addEventListener('click', function() {
+    if (rbRenaming) { rbRenaming = false; closeUsernameModal(); return; }   // (Cancel)
     const guestHandle = 'Guest_' + Math.floor(1000 + Math.random() * 9000);
     completeUsernameEntry(guestHandle);
   });
@@ -4286,13 +4332,19 @@ function initModeSelect() {
     MP.pendingJoin = false;
     hideModeModal();
     try { spTableInit(); } catch (e) { console.error('single-player table', e); }
+    if (rbNewPlayer) { rbNewPlayer = false; openTutorialPromptModal(); }   // first visit: offer the walkthrough
   });
   document.getElementById('btn-mode-multi').addEventListener('click', function() {
     sfx.init();
     MP.pendingJoin = true;
     hideModeModal();
-    // First-time players pick a handle in the username modal underneath; it joins the table when done.
-    if (state.username) mpJoin();
+    // straight to the seat screen: the live table in table view, with the open seats to tap
+    MP.fromIntro = true;
+    document.body.classList.add('mp-mode');
+    mpInitStage();
+    try { mpRender(); } catch (e) {}
+    requestAnimationFrame(function() { mpCamera(true); });
+    mpJoin();
   });
   document.getElementById('sp-exit').addEventListener('click', function() {
     if (!window.confirm('Exit to the game menu? Your current single-player bankroll will reset.')) return;

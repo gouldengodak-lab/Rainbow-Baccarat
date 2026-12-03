@@ -424,6 +424,25 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       return "";
     }
   }
+  function deviceHandle() {
+    const ua = navigator.userAgent || "";
+    let kind = "";
+    if (/iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1) kind = "iPad";
+    else if (/iPhone|iPod/.test(ua)) kind = "iPhone";
+    else if (/Android/.test(ua)) {
+      const m = /Android[^;)]*;\s*([^;)]+?)\s*(?:Build|\))/.exec(ua), model = m ? m[1].trim() : "";
+      if (/^Pixel/i.test(model)) kind = model.replace(/^(Pixel\s*\w*).*$/i, "$1");
+      else if (/^SM-/i.test(model)) kind = "Galaxy";
+      else kind = "Android";
+    } else if (/Macintosh/.test(ua)) kind = "Mac";
+    else if (/Windows/.test(ua)) kind = "PC";
+    else if (/CrOS/.test(ua)) kind = "Chromebook";
+    else if (/Linux/.test(ua)) kind = "Linux";
+    kind = sanitizeUsername(kind).slice(0, 12) || "Player";
+    return kind + " " + Math.floor(1e3 + Math.random() * 9e3);
+  }
+  let rbNewPlayer = false;
+  let rbRenaming = false;
   function persistUsernameLocally(name) {
     try {
       window.localStorage.setItem("rb_player_username", name);
@@ -1282,12 +1301,17 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       listEl.appendChild(row);
     });
   }
-  function openUsernameModal() {
+  function openUsernameModal(renaming) {
     const modal = document.getElementById("username-modal");
     const input = document.getElementById("username-input");
     const errEl = document.getElementById("username-error");
+    rbRenaming = !!renaming;
+    modal.classList.toggle("rb-rename", rbRenaming);
+    document.getElementById("username-modal-title").textContent = rbRenaming ? "CHANGE YOUR NAME" : "WELCOME TO RAINBOW BACCARAT";
+    document.getElementById("btn-skip-guest").textContent = rbRenaming ? "Cancel" : "Play as Guest";
+    document.getElementById("btn-save-username").textContent = rbRenaming ? "Save name" : "Enter table \u2192";
     errEl.classList.add("hidden");
-    input.value = generateRandomHandle();
+    input.value = rbRenaming ? state.username || "" : generateRandomHandle();
     modal.style.display = "flex";
     modal.classList.remove("hidden");
     modal.classList.add("flex");
@@ -1314,6 +1338,11 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     closeUsernameModal();
     syncPlayerScoreToCloud();
     renderLeaderboardModal();
+    if (rbRenaming) {
+      rbRenaming = false;
+      mpSend({ t: "name", name: finalName });
+      return;
+    }
     if (MP.pendingJoin) {
       mpJoin();
     } else {
@@ -3283,22 +3312,29 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     renderPlacedChips();
     updateSpeedButtonUI();
     updateHUD();
-    const savedHandle = loadSavedUsername();
-    if (savedHandle) {
-      state.username = savedHandle;
-      document.getElementById("hud-username").textContent = savedHandle;
+    let savedHandle = loadSavedUsername();
+    if (!savedHandle) {
+      savedHandle = deviceHandle();
+      persistUsernameLocally(savedHandle);
+      rbNewPlayer = true;
     }
+    state.username = savedHandle;
+    const hudName = document.getElementById("hud-username");
+    hudName.textContent = savedHandle;
+    hudName.title = "Tap to change your name";
+    hudName.addEventListener("click", function(e) {
+      e.stopPropagation();
+      openUsernameModal(true);
+    });
     closeUsernameModal();
     initModeSelect();
+    let menuErr = "";
     try {
-      rbIntroShow();
+      menuErr = sessionStorage.getItem("rb_menu_err") || "";
+      if (menuErr) sessionStorage.removeItem("rb_menu_err");
     } catch (e) {
-      console.error("opening screen", e);
-      MP.introUsed = false;
-      document.body.classList.remove("rb-intro");
-      rbIntroHome();
-      showModeModal();
     }
+    showModeModal(menuErr);
     initFirebaseLeaderboard();
     initGlobalProgressive();
     initVisitorCounter();
@@ -3315,6 +3351,11 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       submitUsernameChoice();
     });
     document.getElementById("btn-skip-guest").addEventListener("click", function() {
+      if (rbRenaming) {
+        rbRenaming = false;
+        closeUsernameModal();
+        return;
+      }
       const guestHandle = "Guest_" + Math.floor(1e3 + Math.random() * 9e3);
       completeUsernameEntry(guestHandle);
     });
@@ -3846,12 +3887,26 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       } catch (e) {
         console.error("single-player table", e);
       }
+      if (rbNewPlayer) {
+        rbNewPlayer = false;
+        openTutorialPromptModal();
+      }
     });
     document.getElementById("btn-mode-multi").addEventListener("click", function() {
       sfx.init();
       MP.pendingJoin = true;
       hideModeModal();
-      if (state.username) mpJoin();
+      MP.fromIntro = true;
+      document.body.classList.add("mp-mode");
+      mpInitStage();
+      try {
+        mpRender();
+      } catch (e) {
+      }
+      requestAnimationFrame(function() {
+        mpCamera(true);
+      });
+      mpJoin();
     });
     document.getElementById("sp-exit").addEventListener("click", function() {
       if (!window.confirm("Exit to the game menu? Your current single-player bankroll will reset.")) return;

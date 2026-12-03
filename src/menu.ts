@@ -8,7 +8,7 @@
     // the casino behind the table (top of a casino-floor photo, 1299 x 348): menu and multiplayer table view
     window.RB_ROOM_PHOTO = '/assets/casino-room.webp';
     var wrap = view.parentNode as HTMLElement;
-    function theme() { var t = 'black'; try { t = localStorage.getItem('rb_theme') || t; } catch (e) {} return RB_MENU_TABLE[t] ? t : 'black'; }
+    function theme() { return 'black'; }   // the menu is always the black felt, whatever theme the table is in
     function fit() {
       if (!view.clientWidth) return;
       // the felt is wider than a phone: show the middle (both choices, the rainbow and the dealer's tray), let the sides run off

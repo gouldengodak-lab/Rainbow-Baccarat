@@ -7,12 +7,7 @@ var RB_MENU_TABLE = { "black": "/assets/menu-table-black.webp", "burgundy": "/as
   window.RB_ROOM_PHOTO = "/assets/casino-room.webp";
   var wrap = view.parentNode;
   function theme() {
-    var t = "black";
-    try {
-      t = localStorage.getItem("rb_theme") || t;
-    } catch (e) {
-    }
-    return RB_MENU_TABLE[t] ? t : "black";
+    return "black";
   }
   function fit() {
     if (!view.clientWidth) return;

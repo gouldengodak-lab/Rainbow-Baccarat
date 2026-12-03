@@ -1133,6 +1133,7 @@ function mpHandleMessage(hub, conn, msg) {
   if (!p) return;
   if (msg.t === 'sit') t.sit(p, msg.seat);
   else if (msg.t === 'stand') t.stand(p);
+  else if (msg.t === 'name') { p.name = mpCleanName(msg.name); t.broadcastRoster(); }
   else if (msg.t === 'bet') t.setBet(p, msg);
   else if (msg.t === 'ready') t.ready(p);
   else if (msg.t === 'done') t.playerDone(p, msg);

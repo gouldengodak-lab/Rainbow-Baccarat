@@ -464,6 +464,8 @@
     }
 
     /* ================= MULTIPLAYER ================= */
+    #hud-username{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.45);text-underline-offset:2px}
+    #username-modal.rb-rename #btn-welcome-leaderboard{display:none}
     #mode-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     #mode-modal .mode-card{width:100%;max-width:390px;border-radius:24px;border:2px solid #fbbf24;background:linear-gradient(#1e1538,#0f0e17);box-shadow:0 0 50px rgba(255,186,11,.45);overflow:hidden;color:#fff}
     #mode-modal .mode-head{padding:14px 16px;text-align:center;border-bottom:1px solid rgba(251,191,36,.35);background:linear-gradient(90deg,rgba(245,158,11,.25),rgba(147,51,234,.3),rgba(245,158,11,.25))}
