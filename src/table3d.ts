@@ -5,7 +5,7 @@
 // Built by tools/build.mjs into js/table3d.js, which sets window.RB3D (game.ts falls back to its flat drawing without it).
 import {
   WebGLRenderer, Scene, Camera, Group, Mesh, InstancedMesh, BufferGeometry, Float32BufferAttribute, LatheGeometry,
-  TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, CircleGeometry, PMREMGenerator, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, CanvasTexture,
+  TubeGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, CircleGeometry, PMREMGenerator, QuadraticBezierCurve3, Vector2, Vector3, Matrix4, Color, CanvasTexture,
   TextureLoader, Texture, RepeatWrapping, SRGBColorSpace, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight,
   DirectionalLight, PointLight, ACESFilmicToneMapping, Shape, ShapeGeometry, DoubleSide
 } from 'three';
@@ -38,7 +38,7 @@ function rim(T: T3, inset: number): number[][] {
   return pts;
 }
 // a skin round the table's edge: one ring of the rim per [inset, z] step of `prof`, stitched together
-function edgeSkin(T: T3, prof: number[][], vs?: number[], tile?: number): BufferGeometry {
+function edgeSkin(T: T3, prof: number[][], vs?: number[], tile?: number, colorAt?: (x: number, y: number) => number[]): BufferGeometry {
   const rings = prof.map(function(p) { return rim(T, p[0]).map(function(q) { return [q[0], q[1], p[1]]; }); });
   const n = rings[0].length, pos: number[] = [], idx: number[] = [];
   if (vs) {   // u: distance round the middle of the rail top, in tiles
@@ -55,6 +55,11 @@ function edgeSkin(T: T3, prof: number[][], vs?: number[], tile?: number): Buffer
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   if ((rings as any).uv) g.setAttribute('uv', new Float32BufferAttribute((rings as any).uv, 2));
+  if (colorAt) {
+    const mid = rim(T, RAIL_W / 2), col: number[] = [];
+    rings.forEach(function() { for (let i = 0; i < n; i++) { const c = colorAt(mid[i][0], mid[i][1]); col.push(c[0], c[1], c[2]); } });
+    g.setAttribute('color', new Float32BufferAttribute(col, 3));
+  }
   return g;
 }
 function gradTex(stops: number[][], rows: number, alphaOnly: boolean): CanvasTexture {   // stops: [v 0..1, value 0..1]
@@ -98,10 +103,21 @@ function build(T: T3, cups: number[][]) {
   const zU = -(T.SIDE + T.BAND), zF = -T.FLOOR, y0 = (T.TOP + T.CY + T.R) / 2;
   // the padded rail, all the way round, in slate-grey leather: from the felt's edge it swells up into a padded crown,
   // rolls over the outside and tucks back under to the trim
-  railMat = new MeshStandardMaterial({ map: leatherTex(false), normalMap: leatherTex(true), normalScale: new Vector2(0.55, 0.55), roughness: 0.5, metalness: 0.0, side: DoubleSide });
+  // Brown leather round the curve of the table, darker slate grey along the dealer's side (and its corners), blended
+  // where the side rails meet the back corners; both with the same pebbled grain
+  railMat = new MeshStandardMaterial({ map: leatherTex('color'), normalMap: leatherTex('normal'), normalScale: new Vector2(0.9, 0.9), roughnessMap: leatherTex('rough'), roughness: 1, metalness: 0.0, vertexColors: true, side: DoubleSide });
+  const lin = function(hex: number) { const c = new Color(hex); return [c.r, c.g, c.b]; };   // (sRGB in, linear out)
+  const brown = lin(0x6e4329), slate = lin(0x2a2f35), y0b = FELT_BACK - RAIL_W + CORNER, y1b = y0b + 160;
+  const railCol = function(x: number, y: number) { const t = Math.max(0, Math.min(1, (y - y0b) / (y1b - y0b))), e = t * t * (3 - 2 * t); return [0, 1, 2].map(function(k) { return slate[k] + (brown[k] - slate[k]) * e; }); };
   { const prof = [[RAIL_W, 0], [RAIL_W - 6, 9], [RAIL_W - 20, 21], [RAIL_W - 42, 31], [RAIL_W - 70, 36], [RAIL_W - 100, 35], [RAIL_W - 128, 28], [RAIL_W - 150, 16], [RAIL_W - 162, 2], [2, -12], [-3, -28], [-5, -46], [-3, -64], [4, -80], [12, -T.SIDE]];
     const vs: number[] = [0]; for (let j = 1; j < prof.length; j++) vs.push(vs[j - 1] + Math.hypot(prof[j][0] - prof[j - 1][0], prof[j][1] - prof[j - 1][1]) / 300);
-    root.add(new Mesh(edgeSkin(T, prof, vs, 300), railMat)); }
+    root.add(new Mesh(edgeSkin(T, prof, vs, 300, railCol), railMat));
+    // a stitched seam along the rail, just off the felt's edge
+    const zAt = function(d: number) { for (let j = 1; j < prof.length; j++) { const a = prof[j - 1], b = prof[j]; if (d <= a[0] && d >= b[0]) return a[1] + (b[1] - a[1]) * (a[0] - d) / (a[0] - b[0]); } return 0; };
+    const d0 = RAIL_W - 24, d1 = RAIL_W - 28, sp = [[d0, zAt(d0) + 0.8], [d1, zAt(d1) + 0.8]];
+    const st = edgeSkin(T, sp, [0, 1], 22);
+    const stitch = new Mesh(st, new MeshBasicMaterial({ map: stitchTex(), transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false }));
+    stitch.renderOrder = 3; root.add(stitch); }
   // brass cup holders set into the crown of the rail
   if (cups) { const brass = new MeshStandardMaterial({ color: 0xd9ab45, roughness: 0.25, metalness: 1.0 }), hole = new MeshBasicMaterial({ color: 0x060504 });
     cups.forEach(function(q) {
@@ -181,40 +197,53 @@ function buildFloor(T: T3, F: Floor) {
   const hm = new Mesh(quad(), floorMats.haze); hm.renderOrder = 1; grp.add(hm);
 }
 
-// Leather: slate grey with a fine pebbled grain (and the grain's bumps as a normal map, so the light picks it out)
-let leatherH: HTMLCanvasElement = null;
-function leatherTex(normal: boolean): CanvasTexture {
-  const N = 256;
-  if (!leatherH) {   // height map: soft pebbles, tiling
-    leatherH = document.createElement('canvas'); leatherH.width = leatherH.height = N; const cx = leatherH.getContext('2d');
-    cx.fillStyle = '#808080'; cx.fillRect(0, 0, N, N);
-    let s = 9001; const rnd = function() { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < 2600; i++) {
-      const x = rnd() * N, y = rnd() * N, r = 1.5 + rnd() * 3.2, v = Math.round(110 + rnd() * 90);
-      [-N, 0, N].forEach(function(ox) { [-N, 0, N].forEach(function(oy) {
-        const g = cx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-        g.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',.9)'); g.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
-        cx.fillStyle = g; cx.beginPath(); cx.arc(x + ox, y + oy, r, 0, 7); cx.fill();
-      }); });
-    }
-  }
-  const src = leatherH.getContext('2d').getImageData(0, 0, N, N).data, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const cx = cv.getContext('2d'), im = cx.createImageData(N, N), h = function(x, y) { return src[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255; };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const k = (y * N + x) * 4;
-    if (normal) {
-      const dx = (h(x + 1, y) - h(x - 1, y)) * 2.2, dy = (h(x, y + 1) - h(x, y - 1)) * 2.2, l = Math.hypot(dx, dy, 1);
+// Leather grain, tiling: pebbles of a few sizes plus soft mottling. 'color' is a light neutral (the rail's vertex colours
+// give it brown or grey), 'normal' is the pebbles' bumps for the light to catch, 'rough' makes the tops a touch glossier.
+let leatherH: Float32Array = null;
+const LN = 256;
+function leatherHeight(): Float32Array {
+  if (leatherH) return leatherH;
+  const cv = document.createElement('canvas'); cv.width = cv.height = LN; const cx = cv.getContext('2d');
+  cx.fillStyle = '#7a7a7a'; cx.fillRect(0, 0, LN, LN);
+  let s = 9001; const rnd = function() { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const blob = function(x: number, y: number, r: number, v: number, a: number) {
+    [-LN, 0, LN].forEach(function(ox) { [-LN, 0, LN].forEach(function(oy) {
+      const g = cx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      g.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')'); g.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x + ox, y + oy, r, 0, 7); cx.fill();
+    }); });
+  };
+  for (let i = 0; i < 40; i++) blob(rnd() * LN, rnd() * LN, 30 + rnd() * 50, rnd() < 0.5 ? 90 : 160, 0.25);   // mottling
+  for (let i = 0; i < 900; i++) blob(rnd() * LN, rnd() * LN, 4 + rnd() * 6, Math.round(140 + rnd() * 80), 0.85);   // pebbles
+  for (let i = 0; i < 1800; i++) blob(rnd() * LN, rnd() * LN, 1.5 + rnd() * 2.5, Math.round(120 + rnd() * 100), 0.8);
+  const d = cx.getImageData(0, 0, LN, LN).data; leatherH = new Float32Array(LN * LN);
+  for (let i = 0; i < LN * LN; i++) leatherH[i] = d[i * 4] / 255;
+  return leatherH;
+}
+function leatherTex(kind: string): CanvasTexture {
+  const H = leatherHeight(), h = function(x: number, y: number) { return H[((y + LN) % LN) * LN + ((x + LN) % LN)]; };
+  const cv = document.createElement('canvas'); cv.width = cv.height = LN; const cx = cv.getContext('2d'), im = cx.createImageData(LN, LN);
+  for (let y = 0; y < LN; y++) for (let x = 0; x < LN; x++) {
+    const k = (y * LN + x) * 4, v = h(x, y);
+    if (kind === 'normal') {
+      const dx = (h(x + 1, y) - h(x - 1, y)) * 3, dy = (h(x, y + 1) - h(x, y - 1)) * 3, l = Math.hypot(dx, dy, 1);
       im.data[k] = Math.round((-dx / l * 0.5 + 0.5) * 255); im.data[k + 1] = Math.round((-dy / l * 0.5 + 0.5) * 255); im.data[k + 2] = Math.round((1 / l * 0.5 + 0.5) * 255);
+    } else if (kind === 'rough') {
+      im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round((0.75 - (v - 0.5) * 0.5) * 255);
     } else {
-      const v = h(x, y) - 0.5;   // slate grey, the pebbles a touch lighter, the creases between them darker
-      im.data[k] = Math.round(50 + v * 26); im.data[k + 1] = Math.round(58 + v * 28); im.data[k + 2] = Math.round(66 + v * 30);
+      im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round((0.72 + (v - 0.5) * 0.55) * 255);
     }
     im.data[k + 3] = 255;
   }
   cx.putImageData(im, 0, 0);
-  const t = new CanvasTexture(cv); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; t.repeat.set(2, 2);
-  if (!normal) t.colorSpace = SRGBColorSpace;
+  const t = new CanvasTexture(cv); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; t.repeat.set(3, 3);
+  if (kind === 'color') t.colorSpace = SRGBColorSpace;
   return t;
+}
+function stitchTex(): CanvasTexture {   // light thread dashes along u
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 8; const cx = cv.getContext('2d');
+  cx.fillStyle = 'rgba(214,196,160,.9)'; cx.fillRect(6, 1, 40, 6);
+  const t = new CanvasTexture(cv); t.wrapS = RepeatWrapping; t.colorSpace = SRGBColorSpace; return t;
 }
 
 function init(canvas: HTMLCanvasElement): boolean {
