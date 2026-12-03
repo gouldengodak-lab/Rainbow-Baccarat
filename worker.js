@@ -1919,6 +1919,13 @@ export default {
       }
     }
 
+    // ---- Where the visitor is, roughly (Cloudflare's own lookup; no browser prompt): used only to make a new player's name ----
+    if (url.pathname === "/api/place" && request.method === "GET") {
+      const cf = request.cf || {};
+      return new Response(JSON.stringify({ city: cf.city || "", region: cf.region || "", country: cf.country || "" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
+
     // ---- Diagnostics: open /api/status in a browser. Shows only yes/no flags and public counters, never secrets. ----
     if (url.pathname === "/api/status" && request.method === "GET") {
       const out = {

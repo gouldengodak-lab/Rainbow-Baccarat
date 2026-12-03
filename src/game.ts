@@ -584,16 +584,34 @@ function loadSavedUsername() {
   }
 }
 
-// A new player's name: the kind of device they're on plus a number (e.g. "iPhone 4821"). Browsers never reveal a
-// device's own name ("Ryan's iPhone"), so its type is the closest we can get. Players can rename from the top bar.
-function deviceHandle() {
+// A new player's name: where they are + an alliterative casino nickname + their device + a number, e.g.
+// "Vegas Viper iPhone 7" or "Seattle Shark Pixel 42". Browsers never reveal a device's own name ("Ryan's iPhone"), so its
+// type is the closest we can get; the city comes from Cloudflare (/api/place), so there is no location prompt.
+// Names are capped at 18 letters, digits and spaces; players can rename from the top bar.
+const RB_CITY_NICK: Record<string, string> = {
+  'los angeles': 'LA', 'new york': 'NYC', 'san francisco': 'SF', 'las vegas': 'Vegas', 'philadelphia': 'Philly',
+  'chicago': 'ChiTown', 'washington': 'DC', 'atlanta': 'ATL', 'houston': 'HTown', 'sacramento': 'Sactown',
+  'oakland': 'Oaktown', 'new orleans': 'NOLA', 'boston': 'Beantown', 'dallas': 'Big D', 'detroit': 'Motown',
+  'phoenix': 'PHX', 'san diego': 'SD', 'salt lake city': 'SLC', 'minneapolis': 'Mpls', 'atlantic city': 'AC',
+  'san antonio': 'San Antone', 'saint louis': 'STL', 'st louis': 'STL', 'kansas city': 'KC', 'oklahoma city': 'OKC'
+};
+const RB_NICKS: Record<string, string[]> = {
+  A: ['Ace', 'Ace High'], B: ['Baller', 'Big Shot', 'Boss'], C: ['Champ', 'Card Shark'], D: ['Dealer', 'Diamond'],
+  E: ['Eagle'], F: ['Falcon', 'Fox'], G: ['Gambler', 'Gold'], H: ['High Roller', 'Hustler'], I: ['Icon'],
+  J: ['Jackpot', 'Joker'], K: ['Kingpin'], L: ['Legend', 'Lucky'], M: ['Maverick', 'Mogul'], N: ['Natural', 'Ninja'],
+  O: ['Outlaw'], P: ['Phoenix', 'Player'], Q: ['Quickdraw'], R: ['Rainbow', 'Rebel', 'Rocket'], S: ['Shark', 'Shooter'],
+  T: ['Titan', 'Tycoon'], U: ['Unicorn'], V: ['Viper', 'VIP'], W: ['Whale', 'Wildcard'], X: ['X Factor'], Y: ['Yeti'],
+  Z: ['Zephyr']
+};
+function rbPick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)]; }
+function deviceKind() {
   const ua = navigator.userAgent || '';
   let kind = '';
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) kind = 'iPad';
   else if (/iPhone|iPod/.test(ua)) kind = 'iPhone';
   else if (/Android/.test(ua)) {
     const m = /Android[^;)]*;\s*([^;)]+?)\s*(?:Build|\))/.exec(ua), model = m ? m[1].trim() : '';
-    if (/^Pixel/i.test(model)) kind = model.replace(/^(Pixel\s*\w*).*$/i, '$1');
+    if (/^Pixel/i.test(model)) kind = 'Pixel';
     else if (/^SM-/i.test(model)) kind = 'Galaxy';
     else kind = 'Android';
   }
@@ -601,9 +619,33 @@ function deviceHandle() {
   else if (/Windows/.test(ua)) kind = 'PC';
   else if (/CrOS/.test(ua)) kind = 'Chromebook';
   else if (/Linux/.test(ua)) kind = 'Linux';
-  kind = sanitizeUsername(kind).slice(0, 12) || 'Player';
-  return kind + ' ' + Math.floor(1000 + Math.random() * 9000);
+  return sanitizeUsername(kind).slice(0, 12) || 'Player';
 }
+function funHandle(place?: string) {
+  const dev = deviceKind(), n = String(1 + Math.floor(Math.random() * 99));
+  const plain = String(place || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // São Paulo -> Sao Paulo
+  const full = sanitizeUsername(plain), key = full.toLowerCase().replace(/\./g, '');
+  const cities = [];   // the shortest way of saying the place comes last
+  if (full) {
+    if (RB_CITY_NICK[key]) cities.push(RB_CITY_NICK[key]);
+    cities.push(full);
+    const words = full.split(' ');
+    if (words.length > 1) cities.push(words.map(function(w) { return w[0]; }).join('').toUpperCase());   // Fort Worth -> FW
+  }
+  const fits = function(s) { return s.length <= 18 ? s : ''; };
+  // the nickname blended into the device when room is short: iPhone -> "iViper", others -> "PixelViper"
+  const mash = function(k) { const w = k.replace(/ /g, ''); return dev === 'iPhone' ? 'i' + w : dev + w; };
+  for (const c of cities) {
+    const nicks = (RB_NICKS[c[0].toUpperCase()] || RB_NICKS.L).slice().sort(function() { return Math.random() - 0.5; });
+    for (const k of nicks) { const s = fits(c + ' ' + k + ' ' + dev + ' ' + n); if (s) return s; }   // "LA Lucky iPhone 57"
+    for (const k of nicks) { const s = fits(c + ' ' + mash(k) + ' ' + n); if (s) return s; }          // "Vegas iViper 7"
+  }
+  for (const c of cities) { const s = fits(c + ' ' + dev + ' ' + n); if (s) return s; }
+  // no place (or nothing fits): the device's own alliteration, e.g. "iPhone Icon 7", "Pixel Phoenix 42"
+  const k = rbPick(RB_NICKS[dev[0].toUpperCase()] || RB_NICKS.L);
+  return fits(dev + ' ' + k + ' ' + n) || (dev + ' ' + n);
+}
+function deviceHandle() { return funHandle(''); }
 
 let rbNewPlayer = false;   // true on a player's very first visit (they get the tutorial offer)
 let rbRenaming = false;    // the name box is open to change the name, not to pick one before playing
@@ -3810,6 +3852,18 @@ function initApp() {
     savedHandle = deviceHandle();
     persistUsernameLocally(savedHandle);
     rbNewPlayer = true;
+    // then, once we know roughly where they are, work the place in too (unless they've already picked a name)
+    const autoName = savedHandle;
+    fetch('/api/place', { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).then(function(p) {
+      const place = p && (p.city || p.region);
+      if (!place || loadSavedUsername() !== autoName) return;
+      const name = funHandle(place);
+      state.username = name;
+      persistUsernameLocally(name);
+      document.getElementById('hud-username').textContent = name;
+      mpSend({ t: 'name', name: name });   // (only if already at a table)
+      syncPlayerScoreToCloud();
+    }).catch(function() {});
   }
   state.username = savedHandle;
   const hudName = document.getElementById('hud-username');

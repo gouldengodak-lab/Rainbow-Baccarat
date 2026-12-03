@@ -424,22 +424,122 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       return "";
     }
   }
-  function deviceHandle() {
+  const RB_CITY_NICK = {
+    "los angeles": "LA",
+    "new york": "NYC",
+    "san francisco": "SF",
+    "las vegas": "Vegas",
+    "philadelphia": "Philly",
+    "chicago": "ChiTown",
+    "washington": "DC",
+    "atlanta": "ATL",
+    "houston": "HTown",
+    "sacramento": "Sactown",
+    "oakland": "Oaktown",
+    "new orleans": "NOLA",
+    "boston": "Beantown",
+    "dallas": "Big D",
+    "detroit": "Motown",
+    "phoenix": "PHX",
+    "san diego": "SD",
+    "salt lake city": "SLC",
+    "minneapolis": "Mpls",
+    "atlantic city": "AC",
+    "san antonio": "San Antone",
+    "saint louis": "STL",
+    "st louis": "STL",
+    "kansas city": "KC",
+    "oklahoma city": "OKC"
+  };
+  const RB_NICKS = {
+    A: ["Ace", "Ace High"],
+    B: ["Baller", "Big Shot", "Boss"],
+    C: ["Champ", "Card Shark"],
+    D: ["Dealer", "Diamond"],
+    E: ["Eagle"],
+    F: ["Falcon", "Fox"],
+    G: ["Gambler", "Gold"],
+    H: ["High Roller", "Hustler"],
+    I: ["Icon"],
+    J: ["Jackpot", "Joker"],
+    K: ["Kingpin"],
+    L: ["Legend", "Lucky"],
+    M: ["Maverick", "Mogul"],
+    N: ["Natural", "Ninja"],
+    O: ["Outlaw"],
+    P: ["Phoenix", "Player"],
+    Q: ["Quickdraw"],
+    R: ["Rainbow", "Rebel", "Rocket"],
+    S: ["Shark", "Shooter"],
+    T: ["Titan", "Tycoon"],
+    U: ["Unicorn"],
+    V: ["Viper", "VIP"],
+    W: ["Whale", "Wildcard"],
+    X: ["X Factor"],
+    Y: ["Yeti"],
+    Z: ["Zephyr"]
+  };
+  function rbPick(a) {
+    return a[Math.floor(Math.random() * a.length)];
+  }
+  function deviceKind() {
     const ua = navigator.userAgent || "";
     let kind = "";
     if (/iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1) kind = "iPad";
     else if (/iPhone|iPod/.test(ua)) kind = "iPhone";
     else if (/Android/.test(ua)) {
       const m = /Android[^;)]*;\s*([^;)]+?)\s*(?:Build|\))/.exec(ua), model = m ? m[1].trim() : "";
-      if (/^Pixel/i.test(model)) kind = model.replace(/^(Pixel\s*\w*).*$/i, "$1");
+      if (/^Pixel/i.test(model)) kind = "Pixel";
       else if (/^SM-/i.test(model)) kind = "Galaxy";
       else kind = "Android";
     } else if (/Macintosh/.test(ua)) kind = "Mac";
     else if (/Windows/.test(ua)) kind = "PC";
     else if (/CrOS/.test(ua)) kind = "Chromebook";
     else if (/Linux/.test(ua)) kind = "Linux";
-    kind = sanitizeUsername(kind).slice(0, 12) || "Player";
-    return kind + " " + Math.floor(1e3 + Math.random() * 9e3);
+    return sanitizeUsername(kind).slice(0, 12) || "Player";
+  }
+  function funHandle(place) {
+    const dev = deviceKind(), n = String(1 + Math.floor(Math.random() * 99));
+    const plain = String(place || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const full = sanitizeUsername(plain), key = full.toLowerCase().replace(/\./g, "");
+    const cities = [];
+    if (full) {
+      if (RB_CITY_NICK[key]) cities.push(RB_CITY_NICK[key]);
+      cities.push(full);
+      const words = full.split(" ");
+      if (words.length > 1) cities.push(words.map(function(w) {
+        return w[0];
+      }).join("").toUpperCase());
+    }
+    const fits = function(s) {
+      return s.length <= 18 ? s : "";
+    };
+    const mash = function(k2) {
+      const w = k2.replace(/ /g, "");
+      return dev === "iPhone" ? "i" + w : dev + w;
+    };
+    for (const c of cities) {
+      const nicks = (RB_NICKS[c[0].toUpperCase()] || RB_NICKS.L).slice().sort(function() {
+        return Math.random() - 0.5;
+      });
+      for (const k2 of nicks) {
+        const s = fits(c + " " + k2 + " " + dev + " " + n);
+        if (s) return s;
+      }
+      for (const k2 of nicks) {
+        const s = fits(c + " " + mash(k2) + " " + n);
+        if (s) return s;
+      }
+    }
+    for (const c of cities) {
+      const s = fits(c + " " + dev + " " + n);
+      if (s) return s;
+    }
+    const k = rbPick(RB_NICKS[dev[0].toUpperCase()] || RB_NICKS.L);
+    return fits(dev + " " + k + " " + n) || dev + " " + n;
+  }
+  function deviceHandle() {
+    return funHandle("");
   }
   let rbNewPlayer = false;
   let rbRenaming = false;
@@ -3317,6 +3417,20 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       savedHandle = deviceHandle();
       persistUsernameLocally(savedHandle);
       rbNewPlayer = true;
+      const autoName = savedHandle;
+      fetch("/api/place", { cache: "no-store" }).then(function(r) {
+        return r.ok ? r.json() : null;
+      }).then(function(p) {
+        const place = p && (p.city || p.region);
+        if (!place || loadSavedUsername() !== autoName) return;
+        const name = funHandle(place);
+        state.username = name;
+        persistUsernameLocally(name);
+        document.getElementById("hud-username").textContent = name;
+        mpSend({ t: "name", name });
+        syncPlayerScoreToCloud();
+      }).catch(function() {
+      });
     }
     state.username = savedHandle;
     const hudName = document.getElementById("hud-username");
