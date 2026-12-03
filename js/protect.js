@@ -1,0 +1,1 @@
+document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});
