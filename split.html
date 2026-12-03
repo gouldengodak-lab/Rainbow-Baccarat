@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rainbow Baccarat - The most colorful Baccarat variation</title>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6147918601647268"
+     crossorigin="anonymous"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&family=Space+Grotesk:wght@700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/game.css">
+<script src="/js/protect.js"></script></head>
+<body class="rb-intro">
+
+<div id="app-shell">
+  <!-- Theatrical Mini Rainbow Spotlight Dimmer & Burst Flash Overlays -->
+  <div id="sweat-spotlight-dimmer" class="pointer-events-none fixed inset-0 z-[12] hidden bg-black/55 backdrop-blur-[1px] transition-opacity duration-300"></div>
+  <div id="rainbow-burst-layer" class="pointer-events-none fixed inset-0 z-[30] hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP 50%: HUD, PLAYER IDENTITY TICKER, CARD ARENA & $1 PROGRESSIVE     -->
+  <!-- ===================================================================== -->
+  <section id="top-arena" class="relative z-10 flex flex-col justify-between w-full h-[50dvh] px-2.5 pt-1.5 pb-1">
+    
+    <!-- Multiplayer: the one menu bar (filled in by mpCondenseHud) -->
+    <div id="mp-menu"></div>
+    <!-- Multiplayer: bead road, one bead per hand, newest on the left -->
+    <div id="mp-beads" aria-label="Hand history, newest first"><div class="mb-track"></div><div class="mb-empty">Hand results will appear here</div><button type="button" id="mb-key-btn" title="Bead key">KEY</button><button type="button" class="mb-shoe" title="Shoe stats"></button></div>
+
+    <!-- Top HUD Bar -->
+    <div class="flex items-center justify-between gap-1">
+      <!-- Visitor Counter Pill -->
+      <div class="flex items-center gap-1 bg-black/65 border border-sky-400/40 rounded-xl px-1.5 py-1 backdrop-blur-sm shrink-0" title="Total Site Visitors">
+        <span class="text-[8.5px] uppercase tracking-wider text-sky-300/85 font-bold">👁 Visits</span>
+        <span id="hud-visitor-count" class="text-[11px] font-extrabold text-white font-mono">1</span>
+      </div>
+
+      <!-- Utility & Leaderboard Controls: TOP, AUDIT, SIM, RTP, SPEED, HELP, Sound -->
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button id="btn-leaderboard" type="button" title="Global High Score Leaderboard" class="relative bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 border border-yellow-200 text-black rounded-lg px-1.5 py-1 text-[8.5px] font-black tracking-tight shadow-[0_0_10px_rgba(255,186,11,0.45)] active:scale-95 flex items-center gap-0.5">
+          <span>🏆</span>
+          <span>TOP</span>
+        </button>
+        <button id="btn-audit" type="button" title="Hand Audit & Export" class="relative bg-amber-950/85 hover:bg-amber-900 border border-amber-400/50 text-amber-200 rounded-lg px-1.5 py-1 text-[8.5px] font-extrabold tracking-tight active:scale-95">
+          AUDIT
+          <span id="audit-badge" class="hidden -top-1.5 -right-1.5 absolute min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-400 text-black text-[8px] font-black flex items-center justify-center">0</span>
+        </button>
+        <button id="btn-sim" type="button" title="100x Fast Simulator" class="bg-emerald-950/85 hover:bg-emerald-900 border border-emerald-400/50 text-emerald-200 rounded-lg px-1.5 py-1 text-[8.5px] font-extrabold tracking-tight active:scale-95">
+          SIM
+        </button>
+        <button id="btn-rules" type="button" title="Full RTP, House Edge & Rules" class="bg-indigo-950/85 hover:bg-indigo-900 border border-indigo-400/50 text-indigo-200 rounded-lg px-1.5 py-1 text-[8.5px] font-extrabold tracking-tight active:scale-95">
+          RTP
+        </button>
+        <button id="btn-speed" type="button" title="Cycle Play Speed (0.5x / 1x / 1.5x / 2x / 3x)" class="bg-sky-950/85 hover:bg-sky-900 border border-sky-400/50 text-sky-200 rounded-lg px-1.5 py-1 text-[8.5px] font-mono font-black tracking-tight active:scale-95">
+          ⚡1x
+        </button>
+        <button id="btn-open-tutorial" type="button" title="Interactive How-to-Play & Bonus Tutorial" class="bg-amber-900/75 hover:bg-amber-800 border border-amber-300/50 text-amber-200 rounded-lg px-1.5 py-1 text-[8.5px] font-black tracking-tight active:scale-95">
+          ?
+        </button>
+        <button id="btn-sound" type="button" title="Toggle Sound" class="bg-black/65 hover:bg-black/85 border border-white/20 text-white rounded-lg p-1 active:scale-95">
+          <svg id="icon-sound-on" class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-3.5 h-3.5 text-gray-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Player Handle Strip & Live #1 Global Leader Ticker -->
+    <div class="flex items-center justify-between gap-1.5 mt-0.5">
+      <!-- Clickable Current Player Handle Pill -->
+      <button id="sp-exit" type="button" title="Back to game menu">⬅ MENU</button>
+      <div id="btn-player-profile" title="Your player username" class="flex items-center gap-1 bg-purple-950/85 border border-purple-400/45 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold text-purple-100 shrink-0 select-none">
+        <span>👤</span>
+        <span id="hud-username" class="max-w-[92px] truncate text-white">GuestPlayer</span>
+      </div>
+
+      <div id="mp-table-pill"><span class="t" id="mp-table-label">🎲 TABLE</span></div>
+
+      <!-- Live #1 Global Leader Ticker -->
+      <button id="hud-leader-ticker" type="button" title="Open Global High Score Leaderboard" class="flex-1 min-w-0 flex items-center justify-center gap-1 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold text-amber-200 truncate active:scale-95 transition-colors">
+        <span class="shrink-0">👑 #1:</span>
+        <span id="hud-top-leader-name" class="truncate text-white">You</span>
+        <span id="hud-top-leader-score" class="font-mono text-emerald-300 shrink-0">$1,000.00</span>
+      </button>
+
+      <!-- Live Eligibility Indicator -->
+      <div id="hud-live-status" title="Only authentic random live rounds count toward your global high score" class="flex items-center gap-1 bg-emerald-950/80 border border-emerald-400/40 rounded-full px-2 py-0.5 text-[8.5px] font-black text-emerald-300 shrink-0">
+        <span>LIVE RANKED</span>
+      </div>
+    </div>
+
+    <!-- Sub-HUD: Shoe Status & Dynamic Suspense Banner -->
+    <div class="flex items-center justify-between gap-2 my-0.5 relative z-[25]">
+      <div class="flex items-center gap-1 bg-black/50 border border-white/10 rounded-full px-2 py-0.5 text-[9.5px] text-gray-300 shrink-0">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>Shoe: <strong id="hud-shoe-count" class="text-white font-mono">336</strong>/384</span>
+      </div>
+
+      <div id="status-banner" class="flex-1 text-center bg-black/60 border border-white/15 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-amber-200 truncate transition-all duration-300">
+        PLACE YOUR BETS • TAP DEAL
+      </div>
+    </div>
+
+    <!-- Main Card Dealing Arena: PLAYER (Left) vs BANKER (Right) -->
+    <div class="grid grid-cols-2 gap-2 flex-1 min-h-0 my-0.5 relative z-[20]">
+      
+      <!-- PLAYER ZONE -->
+      <div id="player-zone" class="relative flex flex-col justify-between rounded-2xl bg-gradient-to-b from-blue-950/65 to-slate-950/75 border-2 border-blue-500/45 p-1.5 shadow-inner transition-all duration-300">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black tracking-wider text-blue-300">PLAYER</span>
+            <span id="player-rainbow-tag" class="hidden text-[9px] font-black bg-gradient-to-r from-red-500 via-yellow-400 to-blue-500 text-black px-1.5 py-0.2 rounded-full uppercase">4-COL!</span>
+          </div>
+          <div id="player-score-badge" class="w-6 h-6 rounded-full bg-blue-600 border border-blue-300 flex items-center justify-center text-xs font-black text-white shadow">
+            0
+          </div>
+        </div>
+
+        <div id="player-cards" class="cards-count-2 flex items-center justify-center gap-1.5 flex-1 my-0.5 min-h-[78px]">
+          <div class="text-[10px] text-blue-300/40 font-semibold tracking-wider uppercase">Player Hand</div>
+        </div>
+
+        <div class="flex items-center justify-between pt-0.5 border-t border-blue-400/15">
+          <div id="player-color-pips" class="flex items-center gap-1">
+            <span data-pip="Red" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Blue" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Yellow" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Green" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+          </div>
+          <span id="player-action-hint" class="text-[9px] font-bold text-blue-200/75 uppercase tracking-tight">Ready</span>
+        </div>
+      </div>
+
+      <!-- BANKER ZONE -->
+      <div id="banker-zone" class="relative flex flex-col justify-between rounded-2xl bg-gradient-to-b from-red-950/65 to-slate-950/75 border-2 border-red-500/45 p-1.5 shadow-inner transition-all duration-300">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black tracking-wider text-red-300">BANKER</span>
+            <span id="banker-rainbow-tag" class="hidden text-[9px] font-black bg-gradient-to-r from-red-500 via-yellow-400 to-blue-500 text-black px-1.5 py-0.2 rounded-full uppercase">4-COL!</span>
+          </div>
+          <div id="banker-score-badge" class="w-6 h-6 rounded-full bg-red-600 border border-red-300 flex items-center justify-center text-xs font-black text-white shadow">
+            0
+          </div>
+        </div>
+
+        <div id="banker-cards" class="cards-count-2 flex items-center justify-center gap-1.5 flex-1 my-0.5 min-h-[78px]">
+          <div class="text-[10px] text-red-300/40 font-semibold tracking-wider uppercase">Banker Hand</div>
+        </div>
+
+        <div class="flex items-center justify-between pt-0.5 border-t border-red-400/15">
+          <div id="banker-color-pips" class="flex items-center gap-1">
+            <span data-pip="Red" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Blue" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Yellow" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+            <span data-pip="Green" class="w-2.5 h-2.5 rounded-full bg-white/10 border border-white/25"></span>
+          </div>
+          <span id="banker-action-hint" class="text-[9px] font-bold text-red-200/75 uppercase tracking-tight">Ready</span>
+        </div>
+      </div>
+
+      <!-- Floating Theatrical Sweat Pill Overlay (Mini Rainbow & Broken Rainbow) -->
+      <div id="mini-sweat-callout" class="pointer-events-none hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[30] w-[90%] max-w-[320px]">
+        <div id="mini-sweat-callout-box" class="rounded-2xl bg-black/92 border-2 border-amber-300 px-3 py-2 text-center shadow-[0_0_30px_rgba(255,186,11,0.9)]">
+          <div id="mini-sweat-callout-title" class="text-[9px] font-black tracking-widest uppercase text-amber-300">🌈 MINI RAINBOW SWEAT (8 TO 1)</div>
+          <div id="mini-sweat-callout-text" class="text-xs font-black text-white mt-0.5">NEED GREEN TO COMPLETE 4 COLORS!</div>
+          <div id="mini-sweat-pips" class="flex items-center justify-center gap-2 mt-1.5"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Glowing Red $1 Progressive Sensor Spot -->
+    <div class="flex items-center justify-center gap-2.5 py-0.5">
+      <!-- Balance Pill -->
+      <div class="flex items-center gap-1 bg-black/65 border border-amber-400/40 rounded-xl px-2 py-1 backdrop-blur-sm shrink-0">
+        <span class="text-[8.5px] uppercase tracking-wider text-amber-300/80 font-bold">Bal</span>
+        <span id="hud-balance" class="text-[11px] font-extrabold text-white font-mono">$1,000.00</span>
+      </div>
+
+      <div id="bet-progressive" data-bet="progressive" class="prog-sensor relative flex items-center justify-center" title="Tap to bet $1 on Pot O' Gold Progressive">
+        <span class="text-[8.5px] font-black text-white tracking-tighter drop-shadow pointer-events-none">$1 PROG</span>
+        <div id="chip-stack-progressive" class="placed-chip-stack inset-0"></div>
+      </div>
+
+      <!-- Progressive Jackpot Meter -->
+      <div class="led-meter flex flex-col items-center justify-center rounded-xl px-2.5 py-0.5 min-w-[108px] max-w-[140px]">
+        <div class="flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+          <span class="text-[7px] font-black tracking-widest text-amber-300 uppercase truncate">Pot O' Gold</span>
+        </div>
+        <div id="hud-progressive" class="text-[11px] sm:text-xs font-black text-amber-400 tracking-tight leading-tight">
+          $5,000.00
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- LOWER 50%: EXACT CASINO BETTING FELT LAYOUT & CHIP CONTROLS           -->
+  <!-- ===================================================================== -->
+  <section id="bottom-betting-area" class="relative z-[15] flex flex-col justify-between w-full h-[50dvh] bg-[#16171d] border-t-2 border-amber-400/50 px-1.5 pt-1.5 pb-1.5 shadow-[0_-10px_28px_rgba(0,0,0,0.85)]">
+
+    <!-- Multiplayer: overhead table (your own betting felt is moved into your seat) -->
+    <div id="mp-stage" class="ov">
+      <div id="mp-tilt" class="mp-tilt"><div id="mp-scene"></div></div>
+      <div id="mp-dealer"></div>
+      <div id="mp-hands"><div class="mp-divider"></div><div class="mph" id="mph-player"><span class="emb" data-side="player" role="img" aria-label="Player Rainbow"></span><div class="l"><span class="wd"><span class="wt">PLAYER</span><span class="sc"><span class="segs"></span><span class="num">0</span></span></span></div></div><div class="mph b" id="mph-banker"><span class="emb" data-side="banker" role="img" aria-label="Banker Rainbow"></span><div class="l"><span class="wd"><span class="wt">BANKER</span><span class="sc"><span class="segs"></span><span class="num">0</span></span></span></div></div></div>
+      <div id="mp-tilt-fx" class="mp-tilt"><div id="mp-fxwrap"></div></div>
+      <div id="mp-bar"></div><div id="mp-board"></div><div id="mp-timer">--</div>
+      <div id="mp-hint"></div>
+      <div id="mp-cam">
+        <button id="mp-btn-view" type="button">🔭 TABLE</button>
+        <span id="mp-info">T…</span>
+        <button id="mp-leave" type="button">EXIT</button>
+        <button id="mp-btn-chat" type="button" style="display:none">💬<b id="mp-chat-dot"></b></button>
+      </div>
+      <div id="mp-roster"></div>
+    </div>
+
+    <!-- Felt Grid Container -->
+    <div id="real-felt" class="flex-1 min-h-0 flex flex-col gap-1 border-2 border-zinc-400/45 rounded-xl p-1 bg-[#1e2028] shadow-inner">
+
+      <!-- ROW 1: BROKEN RAINBOW (Purple) | DOUBLE RAINBOW (Yellow) | MINI RAINBOW (Blue) -->
+      <div class="grid grid-cols-3 gap-1 flex-[1.08] min-h-0">
+
+        <!-- BROKEN RAINBOW (15:1) -->
+        <div id="bet-brokenRainbow" data-bet="brokenRainbow" class="bet-zone rounded-lg bg-gradient-to-b from-[#6b21a8] to-[#4c1d95] flex flex-col items-center justify-between p-1 text-center relative">
+          <span class="relative z-10 text-[7.5px] font-black bg-black/65 text-amber-300 px-1.5 py-0.2 rounded-full leading-tight">15:1</span>
+
+          <svg class="w-14 h-8 sm:w-16 sm:h-9 shrink-0 drop-shadow my-0.5" viewBox="0 0 96 52" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="brkShadow" x="-15%" y="-15%" width="130%" height="130%">
+                <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#090d16" flood-opacity="0.8"/>
+              </filter>
+            </defs>
+            <g filter="url(#brkShadow)">
+              <g transform="rotate(-7 32 38)">
+                <path d="M 10 42 A 34 34 0 0 1 43 10" fill="none" stroke="#ef4444" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 14.5 42 A 29.5 29.5 0 0 1 43 14.5" fill="none" stroke="#facc15" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 19 42 A 25 25 0 0 1 43 19" fill="none" stroke="#22c55e" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 23.5 42 A 20.5 20.5 0 0 1 43 23.5" fill="none" stroke="#3b82f6" stroke-width="4.2" stroke-linecap="butt"/>
+                <polyline points="43,7.5 40.5,13 44.5,18 41,23 44,26" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+              </g>
+
+              <g transform="rotate(7 64 38)">
+                <path d="M 53 10 A 34 34 0 0 1 86 42" fill="none" stroke="#ef4444" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 53 14.5 A 29.5 29.5 0 0 1 81.5 42" fill="none" stroke="#facc15" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 53 19 A 25 25 0 0 1 77 42" fill="none" stroke="#22c55e" stroke-width="4.2" stroke-linecap="butt"/>
+                <path d="M 53 23.5 A 20.5 20.5 0 0 1 72.5 42" fill="none" stroke="#3b82f6" stroke-width="4.2" stroke-linecap="butt"/>
+                <polyline points="53,7.5 55.5,13 51.5,18 55,23 52,26" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+              </g>
+
+              <polygon points="48,5 45.5,16 50.5,16 47,29 52.5,14.5 48,14.5" fill="#fde047" stroke="#090d16" stroke-width="0.9" stroke-linejoin="round"/>
+              <polygon points="41,4 43,7 39.5,7.5" fill="#ffffff"/>
+              <polygon points="55,4 53,7 56.5,7.5" fill="#ffffff"/>
+
+              <rect x="8" y="42" width="11" height="7" rx="1.8" fill="#ef4444" stroke="#090d16" stroke-width="1.1"/>
+              <rect x="20" y="42" width="11" height="7" rx="1.8" fill="#ef4444" stroke="#090d16" stroke-width="1.1"/>
+              <rect x="65" y="42" width="11" height="7" rx="1.8" fill="#3b82f6" stroke="#090d16" stroke-width="1.1"/>
+              <rect x="77" y="42" width="11" height="7" rx="1.8" fill="#3b82f6" stroke="#090d16" stroke-width="1.1"/>
+            </g>
+          </svg>
+
+          <span class="relative z-10 text-[9.5px] sm:text-[10.5px] font-black text-white uppercase leading-[0.95] tracking-tight felt-text-outline">BROKEN<br>RAINBOW</span>
+          <div id="chip-stack-brokenRainbow" class="placed-chip-stack inset-0"></div>
+        </div>
+
+        <!-- DOUBLE RAINBOW (100:1) -->
+        <div id="bet-doubleRainbow" data-bet="doubleRainbow" class="bet-zone rounded-lg bg-gradient-to-b from-[#facc15] to-[#eab308] flex flex-col items-center justify-center p-1 text-center relative">
+          <svg class="absolute inset-0 w-full h-full opacity-90 pointer-events-none" viewBox="0 0 100 80" preserveAspectRatio="xMidYMid meet">
+            <circle cx="50" cy="40" r="34" fill="none" stroke="#dc2626" stroke-width="3.5"/>
+            <circle cx="50" cy="40" r="30.5" fill="none" stroke="#f97316" stroke-width="3.5"/>
+            <circle cx="50" cy="40" r="27" fill="none" stroke="#16a34a" stroke-width="3.5"/>
+            <circle cx="50" cy="40" r="23.5" fill="none" stroke="#2563eb" stroke-width="3.5"/>
+          </svg>
+          <span class="relative z-10 text-[7.5px] font-black bg-black/75 text-amber-300 px-1.5 py-0.2 rounded-full mb-0.5 leading-tight">100:1</span>
+          <span class="relative z-10 text-[10px] sm:text-[11px] font-black text-white uppercase leading-[0.95] tracking-tight felt-text-outline">DOUBLE<br>RAINBOW</span>
+          <div id="chip-stack-doubleRainbow" class="placed-chip-stack inset-0"></div>
+        </div>
+
+        <!-- MINI RAINBOW (8:1) -->
+        <div id="bet-miniRainbow" data-bet="miniRainbow" class="bet-zone rounded-lg bg-gradient-to-b from-[#1d4ed8] to-[#1e3a8a] flex flex-col items-center justify-between p-1 text-center relative">
+          <div class="relative z-10 flex flex-col items-center leading-none">
+            <span class="text-[7px] font-black bg-black/65 text-amber-300 px-1.5 py-0.2 rounded-full mb-0.5 leading-tight">8:1</span>
+            <span class="text-[10.5px] sm:text-[11.5px] font-black text-white uppercase leading-none tracking-tight felt-text-outline">MINI</span>
+          </div>
+
+          <svg class="w-12 h-7 sm:w-14 sm:h-8 shrink-0 drop-shadow" viewBox="0 0 80 46" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#0f172a" stroke-width="1.6">
+              <rect x="10" y="9" width="16" height="27" rx="3" fill="#dc2626" transform="rotate(-24 18 22)"/>
+              <rect x="24" y="6" width="16" height="27" rx="3" fill="#2563eb" transform="rotate(-8 32 19)"/>
+              <rect x="38" y="6" width="16" height="27" rx="3" fill="#16a34a" transform="rotate(8 46 19)"/>
+              <rect x="52" y="9" width="16" height="27" rx="3" fill="#facc15" transform="rotate(24 60 22)"/>
+            </g>
+          </svg>
+
+          <span class="relative z-10 text-[10px] sm:text-[11px] font-black text-white uppercase leading-none tracking-tight felt-text-outline">RAINBOW</span>
+          <div id="chip-stack-miniRainbow" class="placed-chip-stack inset-0"></div>
+        </div>
+
+      </div>
+
+      <!-- ROW 2: STANDARD TIE (2:1) | NATURAL TIE (35:1) -->
+      <div class="grid grid-cols-2 gap-1 flex-[0.88] min-h-0">
+
+        <!-- TIE (2:1) -->
+        <div id="bet-tie" data-bet="tie" class="bet-zone rounded-lg bg-gradient-to-b from-[#16a34a] to-[#15803d] flex items-center justify-center px-2">
+          <div class="flex flex-col items-center leading-none">
+            <span class="text-lg sm:text-xl font-black text-white tracking-wide felt-text-outline">TIE</span>
+            <span class="text-[9px] font-black text-emerald-100 bg-black/35 px-2 py-0.2 rounded-full mt-0.5">PAYS 2 TO 1</span>
+          </div>
+          <div id="chip-stack-tie" class="placed-chip-stack inset-0"></div>
+        </div>
+
+        <!-- NATURAL TIE (35:1) -->
+        <div id="bet-naturalTie" data-bet="naturalTie" class="bet-zone rounded-lg bg-gradient-to-b from-[#15803d] to-[#14532d] flex items-center justify-center px-1.5 relative">
+          <svg class="w-6 h-6 mr-1.5 shrink-0 drop-shadow" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="16" fill="#052e16" stroke="#facc15" stroke-width="2"/>
+            <path d="M8 23 L10 12 L15 17 L18 10 L21 17 L26 12 L28 23 Z" fill="#facc15"/>
+            <rect x="9" y="24" width="18" height="3" rx="1" fill="#fde047"/>
+          </svg>
+          <div class="flex flex-col items-center leading-none text-center">
+            <span class="text-xs sm:text-sm font-black text-white uppercase tracking-tight felt-text-outline">NATURAL TIE</span>
+            <span class="text-[9px] font-black text-amber-300 bg-black/45 px-2 py-0.2 rounded-full mt-0.5">PAYS 35 TO 1</span>
+          </div>
+          <div id="chip-stack-naturalTie" class="placed-chip-stack inset-0"></div>
+        </div>
+
+      </div>
+
+      <!-- ROW 3: BANKER (Red, 3 cols) | BANKER RAINBOW (Diamond Emblem, 1 col) -->
+      <div class="grid grid-cols-4 gap-1 flex-[1.02] min-h-0">
+
+        <!-- BANKER (1:1) -->
+        <div id="bet-banker" data-bet="banker" class="bet-zone col-span-3 rounded-lg bg-gradient-to-b from-[#dc2626] to-[#b91c1c] flex flex-col items-center justify-center px-2">
+          <span class="text-xl sm:text-2xl font-black text-white tracking-wider felt-text-outline leading-none">BANKER</span>
+          <span class="text-[8.5px] font-extrabold text-red-100 uppercase tracking-wider mt-0.5">PAYS 1 TO 1</span>
+          <div id="chip-stack-banker" class="placed-chip-stack inset-0"></div>
+        </div>
+
+        <!-- BANKER RAINBOW (10:1) -->
+        <div id="bet-bankerRainbow" data-bet="bankerRainbow" class="bet-zone col-span-1 rounded-lg bg-[#27272f] flex flex-col items-center justify-center p-0.5 relative">
+          <svg class="w-full h-full max-h-[62px] drop-shadow" viewBox="0 0 80 80">
+            <polygon points="40,4 76,40 40,76 4,40" fill="#991b1b" stroke="#f87171" stroke-width="3"/>
+            <path d="M22 33 A18 18 0 0 1 58 33" fill="none" stroke="#ef4444" stroke-width="3"/>
+            <path d="M25 33 A15 15 0 0 1 55 33" fill="none" stroke="#facc15" stroke-width="3"/>
+            <path d="M28 33 A12 12 0 0 1 52 33" fill="none" stroke="#22c55e" stroke-width="3"/>
+            <path d="M31 33 A9 9 0 0 1 49 33" fill="none" stroke="#3b82f6" stroke-width="3"/>
+            <text x="40" y="43" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="900" font-family="Inter, sans-serif">BANKER</text>
+            <text x="40" y="51" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="900" font-family="Inter, sans-serif">RAINBOW</text>
+            <ellipse cx="40" cy="57" rx="8" ry="3" fill="#facc15"/>
+            <path d="M31 57 C30 66, 50 66, 49 57 Z" fill="#111827" stroke="#6b7280" stroke-width="1"/>
+          </svg>
+          <span class="absolute bottom-0.5 right-0.5 text-[7.5px] font-black bg-black/80 text-amber-300 px-1 rounded">10:1</span>
+          <div id="chip-stack-bankerRainbow" class="placed-chip-stack inset-0"></div>
+        </div>
+
+      </div>
+
+      <!-- ROW 4: PLAYER (Blue, 3 cols) | PLAYER RAINBOW (Diamond Emblem, 1 col) -->
+      <div class="grid grid-cols-4 gap-1 flex-[1.02] min-h-0">
+
+        <!-- PLAYER (1:1) -->
+        <div id="bet-player" data-bet="player" class="bet-zone col-span-3 rounded-lg bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] flex flex-col items-center justify-center px-2">
+          <span class="text-xl sm:text-2xl font-black text-white tracking-wider felt-text-outline leading-none">PLAYER</span>
+          <span class="text-[8.5px] font-extrabold text-blue-100 uppercase tracking-wider mt-0.5">PAYS 1 TO 1</span>
+          <div id="chip-stack-player" class="placed-chip-stack inset-0"></div>
+        </div>
+
+        <!-- PLAYER RAINBOW (10:1) -->
+        <div id="bet-playerRainbow" data-bet="playerRainbow" class="bet-zone col-span-1 rounded-lg bg-[#27272f] flex flex-col items-center justify-center p-0.5 relative">
+          <svg class="w-full h-full max-h-[62px] drop-shadow" viewBox="0 0 80 80">
+            <polygon points="40,4 76,40 40,76 4,40" fill="#1e3a8a" stroke="#60a5fa" stroke-width="3"/>
+            <path d="M22 33 A18 18 0 0 1 58 33" fill="none" stroke="#ef4444" stroke-width="3"/>
+            <path d="M25 33 A15 15 0 0 1 55 33" fill="none" stroke="#facc15" stroke-width="3"/>
+            <path d="M28 33 A12 12 0 0 1 52 33" fill="none" stroke="#22c55e" stroke-width="3"/>
+            <path d="M31 33 A9 9 0 0 1 49 33" fill="none" stroke="#3b82f6" stroke-width="3"/>
+            <text x="40" y="43" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="900" font-family="Inter, sans-serif">PLAYER</text>
+            <text x="40" y="51" text-anchor="middle" fill="#fde047" font-size="7.5" font-weight="900" font-family="Inter, sans-serif">RAINBOW</text>
+            <ellipse cx="40" cy="57" rx="8" ry="3" fill="#facc15"/>
+            <path d="M31 57 C30 66, 50 66, 49 57 Z" fill="#111827" stroke="#6b7280" stroke-width="1"/>
+          </svg>
+          <span class="absolute bottom-0.5 right-0.5 text-[7.5px] font-black bg-black/80 text-amber-300 px-1 rounded">10:1</span>
+          <div id="chip-stack-playerRainbow" class="placed-chip-stack inset-0"></div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Chip Selector & Action Control Bar -->
+    <div class="flex items-center justify-between gap-1.5 pt-1.5">
+      <!-- Chip Selector Rack -->
+      <div id="chip-rack" class="flex items-center gap-1"></div>
+
+      <!-- Clear / Rebet / Deal Buttons -->
+      <div class="flex items-center gap-1">
+        <button id="btn-clear" type="button" class="px-2 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-extrabold text-zinc-200 uppercase tracking-tight active:scale-95">
+          Clear
+        </button>
+        <button id="btn-rebet" type="button" class="px-2 py-2 rounded-xl bg-amber-950/90 hover:bg-amber-900 border border-amber-500/40 text-[10px] font-extrabold text-amber-200 uppercase tracking-tight active:scale-95">
+          Rebet
+        </button>
+        <button id="btn-deal" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-black font-black text-xs uppercase tracking-wider shadow-[0_0_16px_rgba(255,186,11,0.55)] border border-yellow-200 active:scale-95 disabled:opacity-45 disabled:pointer-events-none">
+          DEAL
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- WELCOME / USERNAME ENTRY MODAL (SHOWN ON FIRST RUN ONLY) -->
+  <!-- ===================================================================== -->
+  <!-- ===================== GAME MODE SELECT (shown on every load) ===================== -->
+  <!-- The opening screen: the live table in table view, with SINGLE PLAYER / MULTIPLAYER on the felt -->
+  <div id="rb-intro" aria-label="Choose a game">
+    <div class="ri-err" id="ri-err"></div>
+    <div class="ri-slot"></div>
+  </div>
+  <div id="mode-modal" style="display:none">
+    <div class="mt-wrap">
+      <div class="mt-head"><div class="k">Rainbow Baccarat</div><div class="t">Take a seat</div></div>
+      <div class="mt-view" id="mt-view">
+        <!-- our table, as the table server draws it (1080 x 1410: the scene from x 600, y 100, at 0.6), tilted to a seat's eye view -->
+        <div class="mt-table" id="mt-table">
+          <img id="mt-img" alt="">
+          <!-- the felt's "Rainbow Baccarat" (near the rail), traced from the felt artwork so it stays sharp up close; drawn in felt-artwork pixels -->
+          <svg class="mt-script" viewBox="600 66.667 1200 1566.667" aria-hidden="true"><defs><linearGradient id="mt-scr-g" gradientUnits="userSpaceOnUse" y1="0" y2="0"></linearGradient></defs><path fill="url(#mt-scr-g)" d="M1258.25 1332.25L1252.58 1331.08L1251.08 1330.25L1247.58 1330.08L1247.42 1329.92L1232.08 1330.08L1229.75 1330.92L1226.58 1331.42L1224.75 1332.08L1222.08 1332.25L1220.25 1333.08L1216.58 1334.08L1214.42 1335.08L1210.75 1336.25L1208.92 1337.42L1206.25 1338.42L1204.92 1339.42L1199.75 1342.42L1197.25 1344.42L1193.42 1348.58L1190.25 1353.42L1189.92 1355.42L1190.08 1359.58L1190.92 1361.08L1191.92 1362.25L1193.75 1363.58L1195.08 1363.75L1196.08 1363.25L1197.75 1361.42L1197.92 1360.92L1197.75 1356.08L1198.42 1354.25L1199.08 1353.25L1204.42 1348.25L1208.92 1345.08L1214.58 1342.25L1216.92 1341.75L1221.08 1340.08L1223.08 1339.92L1224.58 1338.92L1225.58 1338.58L1226.58 1338.58L1228.92 1337.92L1234.42 1337.75L1236.42 1337.08L1238.42 1336.75L1249.25 1336.75L1252.25 1337.75L1257.25 1338.25L1259.42 1339.75L1260.92 1340.42L1261.75 1341.58L1261.92 1343.42L1260.58 1345.92L1254.92 1351.75L1252.75 1352.92L1250.08 1355.42L1247.25 1356.58L1245.58 1357.92L1244.42 1358.42L1242.92 1359.75L1240.58 1360.42L1240.08 1360.08L1240.42 1358.58L1241.58 1357.42L1242.25 1356.08L1243.58 1354.58L1244.42 1352.92L1248.58 1348.75L1249.58 1347.42L1249.92 1346.25L1249.92 1343.58L1249.42 1342.42L1247.08 1339.92L1245.42 1339.08L1242.75 1338.92L1239.58 1340.58L1236.25 1344.42L1235.42 1346.08L1232.58 1350.08L1231.75 1351.92L1230.58 1353.42L1229.92 1355.08L1226.58 1360.75L1225.75 1362.75L1224.58 1364.42L1223.42 1365.58L1222.75 1365.92L1219.75 1366.42L1217.75 1367.42L1217.08 1368.08L1216.58 1369.42L1216.58 1370.25L1217.42 1371.92L1218.92 1373.42L1219.42 1374.42L1219.42 1375.58L1218.08 1378.42L1217.25 1380.92L1215.75 1383.92L1215.25 1386.42L1214.25 1388.75L1213.25 1394.75L1212.08 1398.25L1212.08 1407.92L1213.25 1411.42L1214.75 1414.25L1216.92 1416.58L1220.08 1418.75L1223.58 1419.92L1231.42 1419.92L1235.92 1418.08L1237.42 1417.75L1240.42 1416.08L1242.08 1415.58L1244.25 1414.08L1245.42 1413.58L1247.25 1412.08L1248.92 1411.25L1251.92 1408.42L1253.92 1407.42L1261.25 1400.08L1262.25 1398.25L1264.08 1396.25L1266.25 1392.42L1267.92 1390.25L1268.08 1388.42L1268.75 1386.75L1268.92 1381.25L1268.58 1379.75L1267.25 1376.92L1264.58 1374.42L1261.42 1372.92L1260.58 1372.25L1257.58 1370.92L1256.42 1370.08L1254.08 1369.25L1252.75 1369.08L1250.92 1368.08L1249.58 1367.92L1248.75 1367.25L1248.75 1366.58L1250.42 1364.92L1253.42 1362.75L1256.25 1360.25L1257.42 1359.75L1263.75 1353.75L1264.25 1352.42L1265.75 1350.92L1266.75 1348.75L1267.92 1347.08L1268.08 1345.25L1268.75 1343.42L1268.75 1342.75L1267.75 1339.58L1265.42 1336.25L1264.58 1335.92L1263.08 1334.58L1261.25 1333.92ZM1259.42 1379.92L1260.08 1381.42L1260.92 1382.58L1260.92 1383.42L1260.08 1384.75L1259.75 1387.58L1258.25 1389.42L1257.92 1390.58L1256.42 1393.25L1254.08 1395.75L1253.08 1397.42L1251.58 1399.25L1248.42 1402.25L1245.42 1404.25L1243.25 1406.25L1239.42 1408.92L1231.75 1412.75L1230.58 1413.08L1228.08 1413.08L1227.92 1413.25L1223.75 1413.08L1223.08 1412.75L1221.92 1411.58L1220.92 1410.25L1220.08 1408.58L1219.92 1407.75L1219.92 1400.58L1220.75 1397.92L1220.92 1396.42L1221.75 1394.42L1221.92 1392.58L1222.92 1389.58L1225.75 1383.75L1226.25 1381.75L1228.75 1377.08L1229.92 1375.92L1231.25 1375.25L1232.75 1374.92L1240.75 1374.92L1243.42 1375.25L1245.42 1375.92L1248.58 1375.92L1252.08 1376.75L1254.42 1377.75L1256.58 1378.08L1257.92 1378.75ZM1172.75 1380.08L1172.75 1378.75L1172.25 1377.92L1171.25 1376.92L1170.08 1376.58L1168.75 1377.25L1166.75 1379.75L1165.75 1380.25L1163.42 1382.08L1161.25 1383.08L1159.58 1383.08L1158.75 1382.58L1157.92 1381.08L1157.92 1378.92L1159.92 1375.25L1160.08 1369.42L1159.75 1368.42L1158.08 1366.92L1156.58 1366.25L1155.58 1366.25L1154.58 1366.58L1152.92 1367.75L1151.75 1369.25L1151.42 1370.58L1150.42 1372.25L1149.75 1375.58L1149.92 1379.08L1150.08 1379.25L1149.92 1382.75L1149.58 1383.42L1147.58 1385.25L1146.92 1385.25L1146.42 1384.58L1146.42 1382.92L1146.75 1381.25L1147.75 1379.25L1147.92 1378.42L1148.08 1374.25L1147.75 1372.75L1146.92 1371.75L1145.92 1371.08L1142.58 1369.92L1141.58 1368.42L1140.42 1367.25L1138.58 1366.08L1137.58 1365.75L1136.25 1365.75L1134.58 1366.58L1132.58 1368.58L1132.08 1370.25L1130.42 1373.08L1129.58 1375.25L1127.75 1377.58L1125.08 1379.75L1123.75 1379.92L1123.08 1379.25L1123.08 1378.08L1123.75 1376.75L1124.08 1374.75L1124.08 1369.25L1123.42 1367.08L1121.25 1364.42L1120.42 1364.08L1117.42 1364.08L1115.58 1364.58L1114.08 1365.42L1111.25 1366.08L1110.25 1366.58L1106.42 1370.25L1105.42 1370.75L1104.58 1370.75L1103.42 1370.25L1102.58 1369.42L1102.42 1365.75L1101.75 1362.75L1101.25 1361.42L1100.42 1360.42L1098.58 1359.92L1094.58 1359.58L1092.25 1360.25L1089.42 1361.75L1088.75 1361.75L1088.25 1361.25L1088.42 1360.42L1089.75 1358.58L1090.58 1356.75L1091.75 1355.58L1094.08 1351.25L1096.58 1347.58L1097.75 1344.58L1100.58 1339.75L1101.92 1336.92L1103.08 1332.75L1103.75 1331.58L1103.92 1330.92L1103.75 1327.08L1102.75 1325.92L1101.08 1325.25L1098.92 1325.25L1097.25 1326.08L1094.08 1329.58L1093.42 1330.92L1092.25 1332.42L1091.25 1334.58L1090.25 1335.92L1088.75 1338.75L1087.25 1342.25L1086.58 1343.08L1086.08 1344.42L1084.08 1347.92L1083.42 1350.08L1081.92 1352.75L1081.25 1355.25L1080.25 1357.08L1079.92 1358.75L1078.08 1361.58L1077.75 1363.08L1076.58 1365.42L1076.25 1367.08L1075.25 1369.25L1073.75 1371.58L1071.58 1373.92L1070.75 1374.25L1068.92 1375.58L1065.42 1377.25L1064.42 1377.25L1063.75 1376.42L1063.92 1371.25L1064.75 1368.75L1065.75 1367.08L1065.92 1364.08L1066.42 1361.42L1066.42 1358.58L1065.92 1357.08L1065.08 1356.25L1063.42 1355.42L1061.75 1355.42L1059.58 1356.08L1057.58 1357.08L1056.42 1357.08L1053.58 1354.58L1052.42 1354.08L1049.42 1354.25L1048.42 1354.92L1046.75 1356.92L1045.08 1360.42L1044.25 1361.42L1043.25 1363.42L1039.25 1368.08L1036.92 1369.75L1033.42 1371.75L1030.75 1371.92L1029.92 1371.08L1029.75 1368.75L1030.08 1366.42L1030.75 1364.58L1033.25 1361.25L1034.25 1359.42L1035.25 1356.08L1035.08 1353.42L1035.92 1352.75L1037.75 1352.25L1039.25 1351.42L1039.92 1350.58L1041.75 1346.75L1041.75 1344.92L1041.42 1344.25L1039.25 1341.58L1037.75 1341.08L1036.58 1341.25L1034.75 1342.25L1032.25 1344.75L1031.92 1346.92L1031.92 1349.25L1032.08 1349.42L1031.92 1351.08L1031.25 1351.75L1029.08 1352.08L1028.42 1352.42L1026.08 1355.58L1024.58 1358.08L1023.25 1360.92L1020.42 1363.75L1015.08 1367.42L1013.75 1367.92L1012.42 1367.92L1011.75 1367.58L1010.92 1366.42L1010.92 1364.42L1011.08 1363.42L1012.42 1359.92L1013.58 1358.42L1014.25 1357.08L1015.58 1355.58L1016.08 1354.25L1016.25 1352.58L1015.75 1349.25L1014.75 1348.25L1012.42 1347.75L1007.08 1345.58L1002.58 1345.58L1000.75 1346.08L997.08 1349.08L994.58 1351.75L992.58 1354.92L990.42 1359.25L989.92 1361.92L989.92 1365.58L990.25 1367.08L992.92 1369.75L995.25 1369.58L996.75 1368.75L998.75 1368.08L999.58 1367.58L1000.92 1365.75L1001.75 1365.25L1002.58 1365.25L1003.25 1365.75L1004.25 1368.58L1005.75 1370.08L1006.25 1371.08L1007.08 1371.92L1009.42 1373.25L1010.42 1373.58L1013.58 1373.58L1017.75 1372.08L1019.08 1371.92L1020.92 1371.08L1021.75 1371.58L1022.42 1373.42L1023.92 1375.42L1025.42 1376.58L1027.42 1377.58L1028.58 1377.92L1032.92 1377.92L1036.42 1376.42L1037.25 1376.58L1037.92 1377.75L1037.92 1379.25L1038.42 1380.58L1039.58 1381.75L1040.75 1382.08L1042.92 1381.92L1045.08 1380.25L1048.08 1376.42L1053.58 1370.42L1054.08 1369.58L1054.75 1368.92L1055.75 1368.58L1056.25 1369.25L1056.08 1369.75L1056.08 1378.08L1056.58 1379.58L1057.92 1381.42L1060.08 1383.42L1061.42 1383.92L1065.58 1383.92L1068.25 1382.92L1069.08 1382.92L1069.58 1383.25L1069.75 1384.42L1069.42 1385.25L1069.08 1387.75L1068.08 1390.42L1068.08 1394.25L1068.75 1395.75L1070.58 1397.42L1071.25 1397.75L1074.25 1397.58L1075.58 1396.42L1075.92 1394.92L1076.08 1391.42L1076.92 1390.08L1077.58 1390.08L1078.08 1391.08L1078.75 1391.75L1083.25 1393.92L1084.58 1393.75L1088.75 1391.58L1090.25 1390.42L1095.25 1385.25L1096.42 1382.92L1097.58 1381.58L1098.58 1378.75L1100.42 1376.75L1101.08 1376.42L1102.92 1376.58L1103.92 1377.42L1104.08 1377.92L1104.08 1379.92L1103.92 1380.08L1104.08 1385.92L1104.92 1387.58L1106.58 1389.25L1107.75 1389.92L1109.08 1390.25L1112.58 1389.92L1115.42 1388.42L1118.58 1386.08L1123.25 1385.92L1125.58 1384.92L1126.75 1384.75L1127.75 1385.42L1128.08 1386.92L1128.58 1387.92L1130.75 1389.92L1131.75 1390.42L1132.75 1390.58L1135.75 1389.75L1137.08 1388.58L1138.25 1388.25L1138.75 1388.42L1139.58 1389.25L1140.58 1391.42L1141.42 1391.92L1142.58 1392.08L1144.92 1393.08L1147.42 1392.58L1149.42 1391.75L1151.75 1388.75L1152.92 1387.58L1153.92 1387.08L1154.75 1387.08L1156.92 1388.08L1160.08 1388.42L1161.92 1387.92L1163.75 1387.75L1167.25 1386.08L1168.75 1384.42L1170.75 1383.25L1172.08 1381.58ZM1112.08 1380.42L1112.92 1381.08L1113.08 1382.42L1112.25 1383.42L1111.58 1383.58L1111.08 1383.08L1110.92 1382.25L1111.25 1381.08ZM1094.25 1367.75L1093.58 1370.58L1091.75 1372.58L1090.08 1373.58L1088.25 1374.08L1087.42 1374.58L1086.58 1374.42L1088.25 1371.42L1090.75 1368.58L1093.58 1367.25ZM936.58 1304.42L935.08 1305.92L932.25 1307.42L930.58 1309.08L928.75 1312.92L928.75 1314.75L929.92 1318.92L931.08 1320.42L932.75 1321.58L933.92 1321.58L934.58 1321.25L935.58 1320.08L935.92 1318.42L936.58 1317.08L940.25 1314.08L944.08 1312.08L945.92 1311.58L947.75 1310.58L949.25 1310.08L951.08 1309.92L953.25 1308.92L955.08 1308.75L957.92 1307.92L974.75 1307.92L975.75 1308.25L976.25 1308.75L976.25 1309.75L975.75 1311.25L972.25 1314.75L971.75 1315.75L966.58 1321.08L963.25 1325.58L960.75 1328.25L959.75 1329.92L956.58 1332.92L955.75 1334.25L952.75 1337.25L952.42 1337.92L951.42 1338.92L950.25 1338.58L945.42 1333.75L943.58 1332.25L942.25 1331.58L940.42 1331.58L939.25 1332.08L938.58 1332.75L938.25 1333.42L938.08 1334.75L938.25 1338.08L940.75 1342.58L941.58 1343.58L943.58 1345.25L944.08 1346.42L943.92 1348.08L941.92 1351.25L938.75 1354.75L936.42 1357.75L935.58 1359.42L934.25 1360.58L932.25 1363.25L929.75 1367.58L928.58 1369.08L928.08 1370.58L928.08 1372.25L928.58 1373.42L930.58 1375.42L931.25 1375.75L933.42 1375.92L934.58 1375.42L935.75 1373.58L935.92 1372.58L937.42 1369.42L939.75 1366.92L941.25 1364.25L944.25 1360.25L947.25 1356.92L948.08 1355.58L950.75 1352.42L951.42 1352.08L953.25 1352.08L955.75 1354.42L956.25 1355.42L961.92 1361.25L964.58 1364.75L965.75 1365.92L966.58 1367.25L968.08 1368.75L968.92 1370.08L970.92 1372.42L972.58 1375.25L976.08 1379.08L977.75 1381.58L978.58 1383.42L981.42 1387.25L983.58 1389.42L984.25 1389.75L986.42 1389.92L987.25 1389.58L987.75 1388.75L987.92 1387.75L987.92 1385.25L988.08 1385.08L987.92 1383.08L986.08 1379.42L984.08 1376.92L982.25 1374.08L979.92 1371.58L978.25 1369.25L976.25 1367.25L975.75 1366.25L972.42 1362.92L971.58 1361.42L966.92 1356.92L964.42 1353.58L964.42 1352.58L965.08 1352.08L965.92 1351.92L974.25 1351.92L975.58 1351.58L976.92 1350.75L979.25 1350.42L980.58 1349.92L982.75 1349.75L985.25 1348.42L988.58 1347.58L989.92 1346.75L993.25 1345.42L994.58 1344.42L996.42 1343.58L998.08 1342.25L999.58 1341.58L1003.75 1337.75L1005.42 1335.75L1006.25 1334.25L1007.58 1332.58L1008.08 1331.08L1009.58 1328.92L1009.92 1328.08L1010.08 1318.58L1009.58 1316.75L1008.58 1315.08L1007.75 1312.58L1004.58 1310.08L1003.08 1308.58L999.08 1306.08L996.75 1305.42L994.75 1304.25L992.75 1303.92L988.92 1302.42L986.25 1302.08L983.58 1300.92L981.25 1300.25L969.75 1300.08L966.42 1299.75L951.92 1300.08L950.75 1300.25L948.25 1301.25L944.42 1301.92L941.08 1303.25ZM1004.08 1318.42L1005.25 1320.58L1005.42 1321.58L1005.08 1323.42L1004.42 1324.58L1003.92 1326.92L1001.25 1330.42L999.58 1332.08L991.25 1338.08L990.08 1338.42L987.58 1339.75L984.92 1340.25L982.92 1341.42L980.75 1342.08L979.08 1342.25L977.75 1342.92L974.58 1343.92L973.58 1344.08L961.08 1344.08L960.08 1343.42L959.92 1342.58L960.42 1341.75L961.75 1340.58L963.58 1337.92L965.08 1336.42L966.25 1335.75L967.25 1334.75L968.42 1332.75L972.75 1328.25L973.75 1327.58L977.58 1323.42L981.58 1320.08L982.92 1319.25L984.42 1317.25L987.42 1314.75L988.42 1312.92L988.75 1310.92L989.42 1310.25L990.42 1310.25L993.42 1311.58L995.75 1311.92L997.42 1312.58L1001.08 1315.08ZM1469.75 1308.08L1469.25 1307.42L1467.25 1306.08L1464.25 1306.08L1464.08 1305.92L1459.25 1306.08L1454.75 1307.75L1451.58 1308.08L1447.08 1309.92L1445.25 1310.08L1442.92 1311.42L1441.42 1311.92L1439.92 1311.92L1438.92 1310.92L1438.92 1305.08L1438.58 1302.42L1437.92 1300.08L1437.75 1297.58L1436.75 1295.92L1435.58 1294.58L1434.08 1294.08L1432.92 1294.25L1432.08 1294.75L1430.25 1296.92L1429.92 1298.58L1429.25 1300.08L1429.08 1301.42L1428.25 1303.08L1427.92 1305.25L1427.92 1313.92L1427.42 1315.08L1426.42 1316.08L1423.42 1317.92L1421.08 1318.25L1418.58 1319.58L1416.08 1320.08L1413.75 1321.25L1410.08 1322.25L1408.75 1323.08L1406.25 1323.92L1404.92 1324.08L1402.75 1325.58L1400.75 1326.08L1399.25 1327.25L1396.42 1328.25L1392.92 1330.75L1390.42 1333.25L1389.92 1334.92L1390.08 1336.92L1390.42 1337.58L1392.42 1339.58L1393.08 1339.92L1394.92 1339.92L1395.58 1339.58L1397.42 1337.75L1398.42 1336.25L1399.75 1335.58L1400.92 1334.42L1405.25 1332.25L1407.25 1331.75L1410.58 1330.08L1412.42 1329.75L1413.25 1329.08L1415.25 1328.08L1417.75 1327.75L1421.25 1326.08L1423.42 1325.75L1424.58 1325.08L1426.25 1325.08L1427.08 1325.92L1427.92 1328.75L1427.92 1332.25L1427.42 1337.25L1427.25 1343.08L1426.42 1344.58L1426.08 1345.58L1425.92 1347.42L1425.08 1349.08L1423.58 1353.25L1422.42 1354.42L1422.08 1355.25L1421.08 1356.58L1419.42 1357.92L1417.92 1357.75L1416.25 1355.75L1416.08 1354.25L1416.75 1351.42L1416.75 1345.08L1415.75 1342.58L1415.08 1342.08L1414.42 1341.92L1407.42 1341.92L1404.75 1342.42L1403.08 1343.42L1400.58 1344.25L1399.58 1345.92L1397.92 1347.58L1396.42 1348.08L1394.92 1348.08L1392.92 1349.58L1391.92 1349.42L1391.08 1348.58L1390.25 1346.75L1388.92 1345.58L1387.92 1345.25L1386.25 1345.42L1384.75 1346.08L1383.25 1347.92L1377.75 1347.92L1376.92 1348.08L1376.08 1348.75L1374.08 1352.08L1373.92 1360.42L1373.08 1362.92L1372.25 1364.25L1371.92 1365.75L1370.58 1367.92L1367.25 1371.92L1365.25 1372.08L1364.75 1371.92L1364.08 1371.25L1363.92 1370.58L1364.08 1355.75L1363.75 1354.75L1362.75 1354.08L1360.92 1354.08L1360.75 1353.92L1351.58 1353.92L1350.75 1354.08L1348.92 1355.42L1347.42 1357.25L1344.42 1360.25L1343.92 1361.58L1343.75 1366.08L1343.25 1367.08L1342.08 1368.42L1341.42 1370.08L1339.42 1373.25L1333.25 1379.42L1332.42 1379.92L1330.75 1379.92L1330.08 1379.25L1329.92 1378.75L1329.92 1373.58L1330.08 1372.58L1331.08 1371.08L1331.92 1368.92L1332.75 1368.08L1335.42 1368.08L1336.75 1368.58L1338.58 1368.25L1339.92 1367.25L1340.58 1365.42L1340.58 1362.92L1340.08 1361.08L1339.42 1359.92L1337.58 1358.08L1336.42 1357.42L1335.75 1357.25L1332.75 1357.42L1331.58 1357.92L1330.42 1358.08L1329.08 1358.75L1327.25 1360.25L1324.42 1364.42L1323.58 1368.58L1319.58 1375.25L1316.25 1378.58L1315.75 1379.75L1314.92 1380.58L1311.92 1382.58L1310.25 1383.08L1309.42 1382.75L1308.92 1381.92L1308.58 1378.75L1308.92 1377.08L1309.92 1375.42L1310.08 1374.42L1311.25 1372.08L1312.58 1371.08L1313.42 1371.08L1315.42 1372.08L1317.58 1371.92L1319.58 1370.58L1320.58 1368.08L1320.42 1365.42L1319.92 1363.92L1319.25 1362.92L1315.08 1360.25L1313.25 1359.92L1311.92 1360.08L1309.75 1361.58L1308.58 1362.08L1305.92 1364.75L1304.58 1366.75L1303.42 1369.25L1303.08 1371.08L1302.25 1372.58L1301.75 1375.75L1300.58 1377.08L1299.58 1379.08L1295.25 1383.58L1294.42 1383.92L1293.08 1383.75L1292.25 1382.92L1292.08 1382.42L1292.08 1375.25L1292.92 1372.75L1293.92 1371.08L1294.08 1370.08L1294.08 1367.42L1293.58 1366.25L1291.92 1364.58L1291.08 1364.08L1280.92 1363.92L1279.42 1364.42L1274.58 1368.92L1272.25 1373.75L1271.92 1377.08L1271.08 1379.75L1271.08 1384.75L1271.42 1387.42L1272.42 1389.58L1273.75 1391.08L1275.25 1391.92L1276.92 1392.08L1278.75 1391.58L1281.58 1388.75L1283.08 1385.42L1284.08 1384.42L1284.92 1384.42L1285.75 1385.25L1286.25 1386.58L1288.25 1388.58L1291.08 1389.75L1293.08 1390.08L1295.42 1389.92L1297.08 1388.75L1299.42 1387.75L1300.75 1386.25L1302.42 1385.92L1303.25 1386.08L1304.75 1387.75L1306.58 1388.42L1309.58 1388.75L1313.25 1388.75L1315.42 1387.58L1317.42 1385.92L1321.08 1382.25L1321.58 1382.08L1323.25 1382.08L1324.92 1384.25L1327.58 1385.92L1328.42 1386.08L1332.75 1385.92L1335.42 1384.75L1336.58 1383.92L1338.42 1382.08L1339.25 1381.58L1340.42 1380.08L1341.25 1379.58L1342.75 1378.08L1343.25 1378.08L1344.08 1378.92L1344.42 1379.75L1346.75 1381.92L1347.42 1382.08L1350.92 1381.92L1351.58 1381.58L1352.25 1380.25L1353.92 1378.08L1354.42 1376.92L1356.58 1374.25L1357.25 1374.25L1357.92 1374.92L1358.08 1375.42L1360.42 1377.75L1361.42 1378.08L1367.25 1378.25L1368.92 1377.92L1370.25 1377.08L1372.25 1375.25L1372.75 1375.08L1373.42 1375.25L1376.25 1377.75L1378.75 1377.92L1380.42 1377.08L1381.42 1376.08L1381.75 1375.42L1381.92 1373.25L1382.25 1371.75L1382.58 1371.25L1382.75 1369.92L1383.75 1368.08L1384.08 1366.92L1384.08 1363.42L1384.42 1361.75L1384.92 1360.42L1385.92 1359.08L1386.08 1356.92L1386.75 1356.08L1388.75 1355.92L1391.75 1357.08L1394.75 1356.92L1395.25 1357.08L1395.92 1357.75L1396.08 1363.58L1397.08 1365.58L1397.25 1366.42L1397.92 1367.58L1399.58 1369.08L1400.75 1369.75L1401.92 1370.08L1404.25 1369.92L1407.58 1367.75L1408.08 1366.58L1408.25 1364.58L1408.75 1363.58L1409.75 1362.75L1410.25 1362.58L1411.25 1362.75L1413.08 1364.42L1415.08 1365.75L1416.42 1366.08L1419.25 1366.08L1420.58 1365.92L1421.92 1365.42L1423.42 1364.42L1424.58 1362.75L1426.58 1361.08L1428.08 1360.42L1428.75 1360.58L1429.25 1361.42L1429.75 1363.92L1429.92 1368.58L1430.25 1371.08L1431.08 1372.92L1431.92 1377.08L1431.92 1380.25L1432.25 1381.58L1433.08 1382.92L1433.92 1385.58L1434.25 1388.08L1436.42 1392.08L1438.58 1394.42L1441.08 1395.75L1443.75 1395.58L1444.92 1394.58L1445.92 1393.25L1446.08 1391.92L1445.75 1391.08L1442.42 1388.08L1441.92 1387.08L1441.75 1385.92L1440.75 1384.25L1440.08 1381.58L1439.92 1378.75L1438.92 1376.75L1438.75 1373.58L1437.92 1370.75L1437.92 1369.25L1436.75 1366.92L1436.75 1360.92L1436.42 1357.58L1436.08 1356.42L1436.08 1331.42L1436.92 1325.42L1437.92 1323.25L1438.08 1321.58L1438.42 1320.92L1439.58 1320.08L1441.42 1319.92L1445.58 1318.25L1448.75 1317.75L1450.08 1317.08L1452.08 1316.75L1453.58 1316.08L1456.58 1315.92L1458.92 1314.92L1460.25 1314.75L1462.25 1314.08L1465.08 1314.08L1466.92 1313.75L1467.58 1313.42L1469.58 1311.58L1469.92 1310.92Z"/></svg>
+          <button type="button" class="mt-dia" style="left:242px;top:483px" data-go="btn-mode-single" tabindex="-1" aria-hidden="true"></button>
+          <button type="button" class="mt-dia" style="left:838px;top:483px" data-go="btn-mode-multi" tabindex="-1" aria-hidden="true"></button>
+          <button id="btn-mode-single" type="button" class="mt-pick sp" aria-label="Single player: play at your own pace, with the global leaderboard and the Pot O' Gold progressive"><b>SINGLE<br>PLAYER</b><small>TAP TO PLAY</small></button>
+          <button id="btn-mode-multi" type="button" class="mt-pick mp" aria-label="Multiplayer: take a seat at a live table with up to 5 other players"><b>MULTI-<br>PLAYER</b><small>TAP TO PLAY</small></button>
+        </div>
+      </div>
+      <div id="mode-error"></div>
+    </div>
+  </div>
+<script src="/js/menu.js"></script>
+
+  <div id="username-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/88 backdrop-blur-md p-3">
+    <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1e1538] to-[#0f0e17] border-2 border-amber-400 shadow-[0_0_50px_rgba(255,186,11,0.45)] overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-500/25 via-purple-600/30 to-amber-500/25 border-b border-amber-400/35 px-4 py-3 text-center">
+        <div class="text-[10px] font-black tracking-widest uppercase text-amber-300">GLOBAL CASINO TABLE</div>
+        <h2 id="username-modal-title" class="text-lg font-black tracking-tight text-white mt-0.5">WELCOME TO RAINBOW BACCARAT</h2>
+        <p class="text-[11px] text-zinc-300 mt-0.5">Select your player handle for the Global High Score Leaderboard</p>
+      </div>
+
+      <form id="username-form" class="p-4 space-y-3" onsubmit="return false;">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="username-input" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Player Username (2–18 chars)</label>
+            <button id="btn-random-username" type="button" class="text-[10px] font-extrabold text-purple-300 hover:text-purple-200 bg-purple-950/90 border border-purple-400/40 px-2 py-0.5 rounded-lg active:scale-95">
+              🎲 Random Handle
+            </button>
+          </div>
+          <input
+            id="username-input"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+            spellcheck="false"
+            style="user-select: text; -webkit-user-select: text;"
+            placeholder="e.g. AceHunter77"
+            class="w-full rounded-xl bg-black/75 border-2 border-amber-400/55 focus:border-amber-300 px-3 py-2.5 text-sm font-extrabold text-white placeholder-zinc-500 focus:outline-none"
+          />
+          <div id="username-error" class="hidden text-[10px] font-bold text-red-400 mt-1">
+            Please enter 2–18 characters (letters, numbers, spaces, or _).
+          </div>
+        </div>
+
+        <!-- Pot O' Gold Real Cryptocurrency Prize Callout -->
+        <div class="rounded-2xl bg-gradient-to-br from-amber-950/65 via-yellow-950/40 to-purple-950/55 border border-amber-400/55 p-2.5 text-[10.5px] text-amber-100/95 space-y-1 shadow-[0_0_16px_rgba(255,186,11,0.18)]">
+          <div class="font-black text-amber-300 uppercase tracking-wide flex items-center gap-1">
+            <span>🪙</span>
+            <span>Real Litecoin (LTC) Jackpot Prize</span>
+          </div>
+          <p class="leading-snug text-zinc-200">
+            Place the <strong class="text-red-300">$1 Progressive</strong> side bet and hit the <strong class="text-amber-300">Pot O' Gold</strong> (4–4 Double Rainbow) to unlock a <strong class="text-emerald-300">real Litecoin (LTC) cryptocurrency prize</strong>—just enter your LTC wallet address when you win!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-skip-guest" type="button" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-extrabold text-zinc-200 uppercase active:scale-95">
+            Play as Guest
+          </button>
+          <button id="btn-save-username" type="submit" class="flex-[2] py-2.5 rounded-xl bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-black text-xs font-black uppercase tracking-wider shadow-[0_0_18px_rgba(255,186,11,0.5)] border border-yellow-200 active:scale-95">
+            Enter Table →
+          </button>
+        </div>
+
+        <button id="btn-welcome-leaderboard" type="button" class="w-full py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-400/40 text-[10px] font-extrabold text-purple-200 uppercase active:scale-95">
+          🏆 View Global High Score Leaderboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GLOBAL HIGH SCORE LEADERBOARD MODAL                                   -->
+  <!-- ===================================================================== -->
+  <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2.5">
+    <div class="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-3xl bg-[#12121b] border-2 border-amber-400/85 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-amber-950 via-purple-950 to-zinc-900 border-b border-amber-400/35">
+        <div>
+          <h3 class="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase flex items-center gap-1.5">
+            <span>🏆</span>
+            <span>Global High Score Leaderboard</span>
+          </h3>
+          <div class="flex items-center gap-1.5 text-[9.5px] text-zinc-300 mt-0.5">
+            <span id="lb-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="lb-sync-status">Live Global Sync • Live Table Rounds Only</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-refresh-leaderboard" type="button" title="Refresh Global Scores" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-amber-200 active:scale-95">
+            ↻ Sync
+          </button>
+          <button id="close-leaderboard" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm">✕</button>
+        </div>
+      </div>
+
+      <!-- Current Player Standing Summary Card -->
+      <div class="px-3 py-2 bg-gradient-to-r from-purple-950/80 to-indigo-950/70 border-b border-white/10">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-xs">👤</span>
+            <span id="lb-my-username" class="text-xs font-black text-white truncate">GuestPlayer</span>
+          </div>
+          <span id="lb-my-rank-pill" class="text-[10px] font-mono font-black bg-amber-400 text-black px-2 py-0.5 rounded-full">
+            Rank #1
+          </span>
+        </div>
+        <div class="grid grid-cols-4 gap-1 mt-2 text-center font-mono">
+          <div class="bg-black/45 rounded-lg p-1 border border-white/10">
+            <div class="text-[8px] font-sans text-zinc-400 uppercase font-bold">Live Peak</div>
+            <div id="lb-my-peak" class="text-[10.5px] font-black text-amber-300">$1,000.00</div>
+          </div>
+          <div class="bg-black/45 rounded-lg p-1 border border-white/10">
+            <div class="text-[8px] font-sans text-zinc-400 uppercase font-bold">Net Profit</div>
+            <div id="lb-my-net" class="text-[10.5px] font-black text-emerald-400">+$0.00</div>
+          </div>
+          <div class="bg-black/45 rounded-lg p-1 border border-white/10">
+            <div class="text-[8px] font-sans text-zinc-400 uppercase font-bold">Best Hand</div>
+            <div id="lb-my-best" class="text-[10.5px] font-black text-sky-300">$0.00</div>
+          </div>
+          <div class="bg-black/45 rounded-lg p-1 border border-white/10">
+            <div class="text-[8px] font-sans text-zinc-400 uppercase font-bold">Live Hands</div>
+            <div id="lb-my-hands" class="text-[10.5px] font-black text-white">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sort Metric Tabs -->
+      <div class="grid grid-cols-3 gap-1 p-2 bg-black/50 border-b border-white/10">
+        <button type="button" data-lb-sort="peakBalance" class="lb-sort-btn py-1.5 rounded-lg bg-amber-400 text-black text-[10px] font-black uppercase">Peak Bankroll</button>
+        <button type="button" data-lb-sort="netProfit" class="lb-sort-btn py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold uppercase">Net Live Profit</button>
+        <button type="button" data-lb-sort="bestHandWin" class="lb-sort-btn py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold uppercase">Best Single Hand</button>
+      </div>
+
+      <!-- Global Rankings List -->
+      <div id="leaderboard-list" class="p-3 overflow-y-auto space-y-1.5 flex-1 min-h-[190px]">
+        <div class="text-center text-xs text-zinc-400 py-8">Loading global leaderboard standings...</div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-3 py-2 bg-zinc-950 border-t border-white/10 flex items-center justify-between text-[9px] text-zinc-400">
+        <span>🛡️ Simulation rounds excluded</span>
+        <span id="lb-player-count" class="font-mono text-amber-300 font-bold">1 Player</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HAND RECAP POPUP MODAL                                                -->
+  <!-- ===================================================================== -->
+  <div id="recap-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1e1633] to-[#0e0d14] border-2 border-amber-400 shadow-[0_0_50px_rgba(255,186,11,0.45)] overflow-hidden animate-[chipPop_0.25s_ease-out]">
+      <div class="bg-gradient-to-r from-amber-500/25 via-purple-600/25 to-amber-500/25 border-b border-amber-400/30 px-4 py-2.5 text-center">
+        <div id="recap-subtitle" class="text-[10px] font-extrabold tracking-widest uppercase text-amber-300">ROUND COMPLETE</div>
+        <h2 id="recap-title" class="text-lg font-black tracking-tight text-white mt-0.5">PLAYER WINS 2–1</h2>
+        <div id="recap-rank-badge" class="mt-1 inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+          🏆 LIVE HAND LOGGED TO GLOBAL LEADERBOARD
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 px-3 py-2.5 bg-black/35 border-b border-white/10">
+        <div class="flex flex-col items-center">
+          <span class="text-[10px] font-extrabold text-blue-300 uppercase mb-1">Player (<span id="recap-player-pts">0 PTS</span>)</span>
+          <div id="recap-player-cards" class="flex items-center justify-center gap-1"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-[10px] font-extrabold text-red-300 uppercase mb-1">Banker (<span id="recap-banker-pts">0 PTS</span>)</span>
+          <div id="recap-banker-cards" class="flex items-center justify-center gap-1"></div>
+        </div>
+      </div>
+
+      <div id="recap-wagers-list" class="max-h-[165px] overflow-y-auto px-3 py-2 space-y-1.5"></div>
+
+      <div class="px-4 py-2.5 bg-black/55 border-t border-white/10 flex items-center justify-between text-xs">
+        <div>
+          <div class="text-[10px] text-zinc-400">Wagered: <strong id="recap-total-bet" class="text-white font-mono">$0.00</strong></div>
+          <div class="text-[10px] text-zinc-400">Returned: <strong id="recap-total-return" class="text-white font-mono">$0.00</strong></div>
+        </div>
+        <div class="text-right">
+          <div class="text-[9px] uppercase font-bold text-zinc-400">Net Hand Result</div>
+          <div id="recap-net-result" class="text-lg font-black font-mono text-emerald-400">+$0.00</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-3 bg-[#0a0a0f]">
+        <button id="recap-btn-new" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-white uppercase tracking-wide active:scale-95">
+          <span class="rb-solo">New Bets</span><span class="rb-mp">Next Round</span>
+        </button>
+        <button id="recap-btn-rebet" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase tracking-wide shadow-lg active:scale-95">
+          Rebet & Deal
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===================================================================== -->
+  <!-- POT O' GOLD LITECOIN (LTC) PRIZE CLAIM MODAL                          -->
+  <!-- ===================================================================== -->
+  <div id="ltc-claim-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/88 backdrop-blur-md p-3">
+    <div class="w-full max-w-[390px] rounded-3xl bg-gradient-to-b from-[#1f1635] to-[#0d0c14] border-2 border-amber-400 shadow-[0_0_55px_rgba(255,186,11,0.55)] overflow-hidden animate-[chipPop_0.25s_ease-out]">
+      <div class="bg-gradient-to-r from-amber-500/30 via-yellow-500/20 to-amber-500/30 border-b border-amber-400/40 px-4 py-3 text-center">
+        <div class="text-[10px] font-black tracking-widest uppercase text-amber-300">🏆 POT O' GOLD JACKPOT HIT!</div>
+        <h2 class="text-lg font-black tracking-tight text-white mt-0.5">Litecoin (LTC) Prize Claim</h2>
+        <div class="text-xs font-mono font-black text-emerald-300 mt-0.5">Jackpot: <span id="ltc-jackpot-amount">$5,000.00</span></div>
+      </div>
+
+      <!-- STEP 1: Initial Offer / Refuse Prompt -->
+      <div id="ltc-step-offer" class="p-4 space-y-3 text-center">
+        <p class="text-xs text-zinc-200 leading-relaxed">
+          Congratulations on hitting the <strong class="text-amber-300">Pot O' Gold</strong>! Would you like to claim a <strong class="text-sky-300">Litecoin (LTC)</strong> cryptocurrency prize?
+        </p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="ltc-btn-refuse" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
+            Refuse Prize
+          </button>
+          <button id="ltc-btn-accept" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
+            Claim LTC Prize
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Enter & Validate LTC Address -->
+      <div id="ltc-step-input" class="hidden p-4 space-y-3">
+        <div class="space-y-1">
+          <label for="ltc-address-input" class="block text-[10px] font-black uppercase tracking-wider text-amber-300">
+            Enter Your Litecoin (LTC) Address
+          </label>
+          <input id="ltc-address-input" type="text" autocomplete="off" spellcheck="false" placeholder="ltc1q... or L... or M..." class="w-full rounded-xl bg-black/65 border border-amber-400/50 focus:border-amber-300 focus:outline-none px-3 py-2.5 text-xs font-mono text-white placeholder-zinc-500" />
+          <p class="text-[10px] text-zinc-400">Supports verified Mainnet Legacy (L...), P2SH (M.../3...), and Bech32 (ltc1...) addresses.</p>
+        </div>
+        <div id="ltc-validation-msg" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="ltc-btn-back-offer" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
+            Back
+          </button>
+          <button id="ltc-btn-review" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
+            Verify Address →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Final Address Confirmation -->
+      <div id="ltc-step-confirm" class="hidden p-4 space-y-3">
+        <div class="rounded-2xl bg-black/60 border border-emerald-400/45 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase text-emerald-300">
+            <span>Verified LTC Address</span>
+            <span id="ltc-confirm-type" class="bg-emerald-950 border border-emerald-400/40 px-1.5 py-0.5 rounded text-[9px]">Bech32</span>
+          </div>
+          <div id="ltc-confirm-address" class="text-xs font-mono font-bold text-white break-all select-all bg-black/50 rounded-lg p-2 border border-white/10"></div>
+        </div>
+        <div class="rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-[10.5px] text-amber-200 leading-snug">
+          ⚠️ Cryptocurrency transfers are irreversible. Please confirm this is your exact Litecoin address before submitting.
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="ltc-btn-back-input" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
+            Edit Address
+          </button>
+          <button id="ltc-btn-confirm" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-black text-xs font-black uppercase shadow-lg active:scale-95">
+            Confirm &amp; Claim
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: Submission Receipt -->
+      <div id="ltc-step-done" class="hidden p-4 space-y-3 text-center">
+        <div id="ltc-done-status" class="text-xs font-bold text-emerald-300 leading-relaxed"></div>
+        <div id="ltc-done-address" class="text-[10.5px] font-mono text-zinc-300 break-all bg-black/50 rounded-xl p-2 border border-white/10"></div>
+        <button id="ltc-btn-done" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-xs font-black uppercase shadow-lg active:scale-95">
+          Return to Table
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HAND AUDIT & EXPORT MODAL                                             -->
+  <!-- ===================================================================== -->
+  <div id="audit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2.5">
+    <div class="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-3xl bg-[#12121a] border-2 border-amber-400/80 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-amber-950 via-zinc-900 to-purple-950 border-b border-amber-400/30">
+        <div>
+          <h3 class="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase">Hand Audit & Session Log</h3>
+          <p id="audit-summary-line" class="text-[10px] text-zinc-300 font-mono">0 Hands Recorded • Net: $0.00</p>
+        </div>
+        <button id="close-audit" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm">✕</button>
+      </div>
+
+      <div class="px-3 py-2 bg-black/50 border-b border-white/10 space-y-2">
+        <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+          <button type="button" data-audit-filter="ALL" class="audit-filter-btn px-2 py-1 rounded-lg bg-amber-400 text-black text-[10px] font-black shrink-0">All Hands</button>
+          <button type="button" data-audit-filter="WINS" class="audit-filter-btn px-2 py-1 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold shrink-0">Net Wins</button>
+          <button type="button" data-audit-filter="RAINBOWS" class="audit-filter-btn px-2 py-1 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold shrink-0">Rainbows / Special</button>
+          <button type="button" data-audit-filter="LIVE" class="audit-filter-btn px-2 py-1 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold shrink-0">Live Ranked Only</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-export-csv" type="button" class="py-1.5 px-2 rounded-lg bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-200 flex items-center justify-center gap-1 active:scale-95">
+            <span>⬇ Export CSV</span>
+          </button>
+          <button id="btn-export-json" type="button" class="py-1.5 px-2 rounded-lg bg-blue-900/80 hover:bg-blue-800 border border-blue-400/40 text-[10px] font-extrabold text-blue-200 flex items-center justify-center gap-1 active:scale-95">
+            <span>⬇ Export JSON</span>
+          </button>
+          <button id="btn-copy-audit" type="button" class="py-1.5 px-2 rounded-lg bg-amber-900/80 hover:bg-amber-800 border border-amber-400/40 text-[10px] font-extrabold text-amber-200 flex items-center justify-center gap-1 active:scale-95">
+            <span>📋 Copy Report</span>
+          </button>
+        </div>
+        <div id="export-toast" class="hidden text-center text-[10px] font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-400/40 rounded-lg py-1"></div>
+      </div>
+
+      <div id="audit-list" class="p-3 overflow-y-auto space-y-2 flex-1 min-h-[180px]">
+        <div class="text-center text-xs text-zinc-400 py-8">No hands dealt yet. Deal a hand or run the 100x Simulator to inspect full card-by-card settlement audits!</div>
+      </div>
+
+      <div class="px-3 py-2 bg-zinc-950 border-t border-white/10 flex items-center justify-between">
+        <button id="btn-clear-audit" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-400/40 text-[10px] font-bold text-red-200 active:scale-95">
+          Clear Log
+        </button>
+        <span class="text-[9px] text-zinc-400">Tap any hand to expand Settlement Audit</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 100x MONTE CARLO SIMULATOR MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div id="sim-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2.5">
+    <div class="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-3xl bg-[#11151c] border-2 border-emerald-400/80 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-emerald-950 via-teal-950 to-zinc-900 border-b border-emerald-400/30">
+        <div>
+          <h3 class="text-xs sm:text-sm font-black tracking-wide text-emerald-300 uppercase">Rainbow Baccarat Fast Simulator</h3>
+          <p class="text-[10px] text-emerald-100/75">Sandbox Mode • Excluded from Global Leaderboard</p>
+        </div>
+        <button id="close-sim" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm">✕</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto space-y-3 flex-1">
+        <div class="rounded-xl bg-amber-500/15 border border-amber-400/40 px-2.5 py-1.5 text-[10px] text-amber-200 font-semibold">
+          🛡️ Simulated hands never count toward your Global High Score Leaderboard. Your official Live Bankroll remains safely isolated.
+        </div>
+
+        <div class="bg-black/45 border border-white/10 rounded-2xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">1. Select Wager Profile</span>
+            <span id="sim-bet-per-hand" class="text-[10px] font-mono font-bold text-amber-300">$28 / hand</span>
+          </div>
+          <select id="sim-profile" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-400">
+            <option value="current">Use Current Table Bets (or Last Bets)</option>
+            <option value="rainbowHunter" selected>Rainbow Hunter ($10 Player, $5 Mini, $5 P-Rnbw, $5 B-Rnbw, $2 Double, $1 Prog)</option>
+            <option value="flatAll">Flat $5 Every Spot + $1 Progressive ($46/hand)</option>
+            <option value="optimalEdge">Low-Edge Value ($25 Player + $10 Broken Rainbow)</option>
+            <option value="sideBetsOnly">All Side Bets Only ($5 Each Side Bet + $1 Prog)</option>
+          </select>
+
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-1.5 text-[10px] text-zinc-300 font-semibold cursor-pointer">
+              <input id="sim-log-to-audit" type="checkbox" checked class="rounded accent-emerald-400">
+              <span>Record simulated hands in Hand Audit</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-sim-count="100" class="run-sim-btn py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-black font-black text-xs uppercase tracking-wide shadow-lg active:scale-95">
+            Run 100x
+          </button>
+          <button type="button" data-sim-count="1000" class="run-sim-btn py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs uppercase tracking-wide active:scale-95">
+            Run 1,000x
+          </button>
+          <button type="button" data-sim-count="10000" class="run-sim-btn py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs uppercase tracking-wide active:scale-95">
+            Run 10,000x
+          </button>
+        </div>
+
+        <div id="sim-results-panel" class="hidden space-y-2.5">
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+              <div class="text-[9px] uppercase font-bold text-zinc-400">Net Profit / Loss</div>
+              <div id="sim-net-pnl" class="text-sm font-black font-mono text-emerald-400">+$0.00</div>
+              <div id="sim-bankroll-flow" class="text-[9px] font-mono text-zinc-400">$1,000 → $1,000</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+              <div class="text-[9px] uppercase font-bold text-zinc-400">Realized Session RTP</div>
+              <div id="sim-realized-rtp" class="text-sm font-black font-mono text-amber-300">0.00%</div>
+              <div id="sim-biggest-win" class="text-[9px] font-mono text-zinc-400">Max Hand: $0.00</div>
+            </div>
+          </div>
+
+          <div class="bg-black/60 border border-white/10 rounded-xl p-2">
+            <div class="flex items-center justify-between text-[9px] font-bold text-zinc-400 mb-1">
+              <span>BANKROLL TRAJECTORY</span>
+              <span id="sim-prog-meter-end" class="text-amber-300 font-mono">Prog Meter: $5,000.00</span>
+            </div>
+            <svg id="sim-sparkline" viewBox="0 0 360 72" class="w-full h-16 overflow-visible"></svg>
+          </div>
+
+          <div class="bg-black/50 border border-white/10 rounded-xl overflow-hidden">
+            <div class="px-2.5 py-1.5 bg-white/5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 flex justify-between">
+              <span>Outcome / Wager Frequency</span>
+              <span>Hits (Obs% vs Theo%)</span>
+            </div>
+            <div id="sim-breakdown-rows" class="divide-y divide-white/5 text-[10px] font-mono"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-sim-export-csv" type="button" class="py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-extrabold text-white">
+              ⬇ Export Sim CSV
+            </button>
+            <button id="btn-sim-open-audit" type="button" class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[10px] font-extrabold text-amber-200">
+              Inspect in Hand Audit →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FULL GAME RTP, HOUSE EDGE, MATRIX & RULES MODAL                       -->
+  <!-- ===================================================================== -->
+  <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2.5">
+    <div class="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-3xl bg-[#13131b] border-2 border-amber-400/80 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-purple-950 to-indigo-950 border-b border-amber-400/30">
+        <div>
+          <h3 class="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase">Official RTP, House Edge & Rules</h3>
+          <p class="text-[10px] text-indigo-200/80">8-Deck Shoe (384 Cards) • Mathematical Specification</p>
+        </div>
+        <button id="close-rules" type="button" class="w-7 h-7 rounded-full bg-white/10 text-white font-bold text-sm">✕</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1 p-2 bg-black/50 border-b border-white/10">
+        <button type="button" data-rtp-tab="paytable" class="rtp-tab-btn py-1.5 rounded-lg bg-amber-400 text-black text-[10px] font-black uppercase">RTP & Edge</button>
+        <button type="button" data-rtp-tab="bonuses" class="rtp-tab-btn py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold uppercase">Bonus Rules</button>
+        <button type="button" data-rtp-tab="matrix" class="rtp-tab-btn py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold uppercase">Matrix</button>
+        <button type="button" data-rtp-tab="rules" class="rtp-tab-btn py-1.5 rounded-lg bg-white/10 text-zinc-200 text-[10px] font-bold uppercase">Dealing</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto space-y-3 text-xs text-zinc-200 leading-relaxed flex-1">
+        <div id="rtp-pane-paytable" class="space-y-2.5">
+          <div class="overflow-x-auto rounded-xl border border-white/15 bg-black/40">
+            <table class="w-full text-left border-collapse text-[10px]">
+              <thead>
+                <tr class="bg-amber-500/20 text-amber-300 border-b border-white/15 font-black uppercase">
+                  <th class="p-1.5">Wager</th>
+                  <th class="p-1.5">Payout</th>
+                  <th class="p-1.5">Hit %</th>
+                  <th class="p-1.5">1 in X</th>
+                  <th class="p-1.5">RTP</th>
+                  <th class="p-1.5">Edge</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10 font-mono">
+                <tr><td class="p-1.5 font-sans font-bold text-blue-300">Player</td><td class="p-1.5">1:1</td><td class="p-1.5">35.45%</td><td class="p-1.5">2.82</td><td class="p-1.5 text-emerald-400">99.13%</td><td class="p-1.5 text-emerald-300">0.87%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-red-300">Banker</td><td class="p-1.5">1:1</td><td class="p-1.5">35.41%</td><td class="p-1.5">2.82</td><td class="p-1.5 text-emerald-400">99.05%</td><td class="p-1.5 text-emerald-300">0.95%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-emerald-300">Standard Tie</td><td class="p-1.5">2:1</td><td class="p-1.5">28.48%</td><td class="p-1.5">3.51</td><td class="p-1.5">85.44%</td><td class="p-1.5 text-amber-300">14.56%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-emerald-200">Natural Tie</td><td class="p-1.5">35:1</td><td class="p-1.5">2.31%</td><td class="p-1.5">43.35</td><td class="p-1.5">83.05%</td><td class="p-1.5 text-amber-300">16.95%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-purple-300">Broken Rainbow</td><td class="p-1.5">15:1</td><td class="p-1.5">6.15%</td><td class="p-1.5">16.26</td><td class="p-1.5 text-emerald-400">98.39%</td><td class="p-1.5 text-emerald-300">1.61%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-sky-300">Mini Rainbow</td><td class="p-1.5">8:1</td><td class="p-1.5">9.49%</td><td class="p-1.5">10.53</td><td class="p-1.5">85.44%</td><td class="p-1.5 text-amber-300">14.56%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-indigo-300">Player Rainbow</td><td class="p-1.5">10:1</td><td class="p-1.5">8.62%</td><td class="p-1.5">11.61</td><td class="p-1.5 text-emerald-300">95.68%</td><td class="p-1.5">4.32%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-rose-300">Banker Rainbow</td><td class="p-1.5">10:1</td><td class="p-1.5">8.60%</td><td class="p-1.5">11.63</td><td class="p-1.5 text-emerald-300">95.51%</td><td class="p-1.5">4.49%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-amber-300">Double Rainbow</td><td class="p-1.5">100:1</td><td class="p-1.5">0.907%</td><td class="p-1.5">110.22</td><td class="p-1.5">91.63%</td><td class="p-1.5">8.37%</td></tr>
+                <tr><td class="p-1.5 font-sans font-bold text-red-400">Pot O' Gold ($1)</td><td class="p-1.5">Meter</td><td class="p-1.5">0.0037%</td><td class="p-1.5">26,882</td><td class="p-1.5">78.60%</td><td class="p-1.5 text-red-300">21.40%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] space-y-1">
+            <div class="font-extrabold text-amber-300">Single-Hand Card-Count Probabilities (N = 384)</div>
+            <div class="grid grid-cols-2 gap-1 font-mono text-[10px]">
+              <div>• 2-Card Stand: <span class="text-white font-bold">24.8042%</span></div>
+              <div>• 3-Card Stand: <span class="text-white font-bold">37.4011%</span></div>
+              <div>• 4-Card Draw: <span class="text-white font-bold">37.7948%</span></div>
+              <div>• 4-Col Rainbow: <span class="text-amber-300 font-bold">9.5231%</span></div>
+            </div>
+            <p class="text-[10px] text-zinc-400 pt-1">Note: Player & Banker Rainbows also push 0.9110% of rounds when Double Rainbow or Pot O' Gold occurs. Pot O' Gold seeds at $5,000.00 (+$0.60 meter increment + $0.1860 reserve per $1 bet; avg hit $21,129.03).</p>
+          </div>
+        </div>
+
+        <div id="rtp-pane-bonuses" class="hidden space-y-2.5">
+          <div class="p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[10.5px] text-amber-200 font-semibold">
+            🌈 Every Rainbow Baccarat bonus wager is resolved automatically using the spectral colors (<span class="text-red-400 font-bold">Red</span>, <span class="text-blue-400 font-bold">Blue</span>, <span class="text-yellow-300 font-bold">Yellow</span>, <span class="text-emerald-400 font-bold">Green</span>) and card counts of the round.
+          </div>
+
+          <!-- 1. Mini Rainbow -->
+          <div class="p-2.5 rounded-xl bg-blue-950/55 border border-blue-400/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sky-300 uppercase text-[11px]">1. Mini Rainbow</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-mono font-black text-[9.5px]">PAYS 8 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered on the initial 4 cards dealt (<code class="text-sky-200">P1, B1, P2, B2</code>) when all 4 cards are <strong>4 distinct colors</strong> (1 Red, 1 Blue, 1 Yellow, 1 Green).
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Judged strictly on the initial 4-card flop before any draw cards are dealt. Never pushes and pays 8:1 regardless of who wins the hand.
+            </p>
+          </div>
+
+          <!-- 2. Broken Rainbow -->
+          <div class="p-2.5 rounded-xl bg-purple-950/55 border border-purple-400/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-purple-300 uppercase text-[11px]">2. Broken Rainbow</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-mono font-black text-[9.5px]">PAYS 15 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when <strong>both Player and Banker stand immediately</strong> on their initial 2 cards (4 total cards dealt in the round, zero draw cards). This occurs when Player's first 2 cards match color AND Banker's first 2 cards match color.
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Pays 15:1 whether the two matched pairs are the same color or different colors, and regardless of Player win, Banker win, or Tie.
+            </p>
+          </div>
+
+          <!-- 3. Natural Tie -->
+          <div class="p-2.5 rounded-xl bg-emerald-950/55 border border-emerald-400/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-emerald-300 uppercase text-[11px]">3. Natural Tie</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-mono font-black text-[9.5px]">PAYS 35 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when a <strong>Broken Rainbow</strong> occurs (both sides stand on 2 matched-color cards, 4 total cards dealt) AND Player and Banker finish with the <strong>exact same point total</strong> (<code class="text-emerald-200">0–0</code>, <code class="text-emerald-200">1–1</code>, or <code class="text-emerald-200">2–2</code>).
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Stacks with Standard Tie (2:1) and Broken Rainbow (15:1), while main Player/Banker wagers push.
+            </p>
+          </div>
+
+          <!-- 4. Player Rainbow -->
+          <div class="p-2.5 rounded-xl bg-indigo-950/55 border border-indigo-400/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-indigo-300 uppercase text-[11px]">4. Player Rainbow</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-mono font-black text-[9.5px]">PAYS 10 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when the <strong>Player hand draws to 4 cards</strong> and finishes with all <strong>4 distinct colors</strong> (Red, Blue, Yellow, Green).
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Wins 10:1 whether Player wins, loses, or ties—except if Banker also hits a 4-color rainbow (Double Rainbow / Pot O' Gold), in which case Player Rainbow <strong>pushes</strong> (stake returned).
+            </p>
+          </div>
+
+          <!-- 5. Banker Rainbow -->
+          <div class="p-2.5 rounded-xl bg-rose-950/55 border border-rose-400/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-rose-300 uppercase text-[11px]">5. Banker Rainbow</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-mono font-black text-[9.5px]">PAYS 10 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when the <strong>Banker hand draws to 4 cards</strong> and finishes with all <strong>4 distinct colors</strong> (Red, Blue, Yellow, Green).
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Wins 10:1 whether Banker wins, loses, or ties—except if Player also hits a 4-color rainbow (Double Rainbow / Pot O' Gold), in which case Banker Rainbow <strong>pushes</strong> (stake returned).
+            </p>
+          </div>
+
+          <!-- 6. Double Rainbow -->
+          <div class="p-2.5 rounded-xl bg-amber-950/55 border border-amber-400/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-amber-300 uppercase text-[11px]">6. Double Rainbow</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 font-mono font-black text-[9.5px]">PAYS 100 TO 1</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when <strong>BOTH Player and Banker draw to 4 cards</strong> and <strong>BOTH hands finish with all 4 distinct colors</strong> (8 total cards, two complete 4-color rainbows), provided the score is <strong>NOT a 4–4 Ace tie</strong>.
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Overrides main Player and Banker bets (both lose), pushes Player Rainbow and Banker Rainbow, and still pays Standard Tie (2:1) if the two hands tie at <code class="text-amber-200">0–0</code>, <code class="text-amber-200">1–1</code>, <code class="text-amber-200">2–2</code>, or <code class="text-amber-200">3–3</code>.
+            </p>
+          </div>
+
+          <!-- 7. Pot O' Gold Progressive -->
+          <div class="p-2.5 rounded-xl bg-red-950/65 border border-red-400/60 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-red-300 uppercase text-[11px]">7. Pot O' Gold Progressive ($1)</span>
+              <span class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 font-mono font-black text-[9.5px]">100% METER</span>
+            </div>
+            <p class="text-[11px] text-zinc-200">
+              <strong>How to Hit:</strong> Triggered when <strong>BOTH Player and Banker complete a 4-color rainbow</strong> (Double Rainbow) AND <strong>every single one of those 8 cards is an Ace</strong>, creating a <strong>4–4 Rainbow Tie</strong>.
+            </p>
+            <p class="text-[10px] text-zinc-400">
+              <strong>Rules & Overrides:</strong> Awards 100% of the live LED progressive meter (seeded at $5,000.00, growing +$0.60 per $1 progressive wager). Standard Tie (2:1) also wins, Player/Banker Rainbow push, and main Player/Banker/Double Rainbow wagers are superseded by the jackpot.
+            </p>
+          </div>
+        </div>
+
+        <div id="rtp-pane-matrix" class="hidden space-y-2">
+          <div class="overflow-x-auto rounded-xl border border-white/15 bg-black/40">
+            <table class="w-full text-left border-collapse text-[9px]">
+              <thead>
+                <tr class="bg-purple-500/25 text-purple-200 border-b border-white/15 font-black">
+                  <th class="p-1.5">Round Scenario</th>
+                  <th class="p-1.5">P / B</th>
+                  <th class="p-1.5">Tie</th>
+                  <th class="p-1.5">Nat Tie</th>
+                  <th class="p-1.5">Brkn</th>
+                  <th class="p-1.5">P/B Rnbw</th>
+                  <th class="p-1.5">Dbl Rnbw</th>
+                  <th class="p-1.5">$1 Prog</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                <tr><td class="p-1.5 font-bold">1. Std Win (&gt;4 cards)</td><td class="p-1.5 text-emerald-300">W/L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300">W if 4-col</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold">2. Broken Rnbw Win (4c)</td><td class="p-1.5 text-emerald-300">W/L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold">3. Std Tie (&gt;4 cards)</td><td class="p-1.5 text-amber-300">PUSH</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300">W if 4-col</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold">4. Natural Tie (4c)</td><td class="p-1.5 text-amber-300">PUSH</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold">5. Double Rnbw (diff)</td><td class="p-1.5 text-red-400 font-bold">LOSE</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300">PUSH</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold">6. Double Rnbw Tie 0-3</td><td class="p-1.5 text-red-400 font-bold">LOSE</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300">PUSH</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td></tr>
+                <tr><td class="p-1.5 font-bold text-amber-300">7. Pot O' Gold (4-4)</td><td class="p-1.5 text-red-400 font-bold">LOSE</td><td class="p-1.5 text-emerald-400 font-bold">WIN</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300">PUSH</td><td class="p-1.5 text-red-400">L</td><td class="p-1.5 text-amber-300 font-black">JACKPOT</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[10px] text-zinc-400">Unconditional Mini Rainbow (8:1) is judged solely on initial 4 cards (P1, B1, P2, B2) and never pushes.</p>
+        </div>
+
+        <div id="rtp-pane-rules" class="hidden space-y-2.5">
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-extrabold text-amber-300 mb-1">1. Custom 48-Card Deck (8-Deck Shoe = 384 Cards)</div>
+            <p>Four spectral colors (<strong>Red, Blue, Yellow, Green</strong>). Only <strong>Aces (1 pt)</strong> and <strong>Face Cards K/Q/J (0 pts)</strong> are used (6 Aces + 6 Faces per color per deck). Hand score = count of Aces (0–4).</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-extrabold text-amber-300 mb-1">2. Color-Uniqueness Drawing Rules</div>
+            <ul class="list-disc pl-4 space-y-1">
+              <li>Deal <strong>P1, B1, P2, B2</strong> round-robin. Player acts first, then Banker.</li>
+              <li><strong>Initial 2 cards SAME color:</strong> STAND immediately at 2 cards.</li>
+              <li><strong>Initial 2 cards DIFFERENT colors:</strong> DRAW a 3rd card.</li>
+              <li><strong>After 3rd card:</strong> If 3rd card matches either of first 2 colors, STAND. If all 3 colors are DIFFERENT, DRAW a 4th and final card!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POST-USERNAME TUTORIAL OPT-IN PROMPT MODAL                            -->
+  <!-- ===================================================================== -->
+  <div id="tutorial-prompt-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/88 backdrop-blur-md p-3">
+    <div class="w-full max-w-[385px] rounded-3xl bg-gradient-to-b from-[#1e1538] to-[#0f0e17] border-2 border-amber-400 shadow-[0_0_50px_rgba(255,186,11,0.45)] overflow-hidden animate-[chipPop_0.22s_ease-out]">
+      <div class="bg-gradient-to-r from-amber-500/25 via-purple-600/30 to-amber-500/25 border-b border-amber-400/35 px-4 py-3 text-center">
+        <div class="text-[10px] font-black tracking-widest uppercase text-amber-300">WELCOME, <span id="tut-prompt-username" class="text-white">PLAYER</span>!</div>
+        <h2 class="text-lg font-black tracking-tight text-white mt-0.5">HOW TO PLAY RAINBOW BACCARAT</h2>
+        <p class="text-[11px] text-zinc-300 mt-0.5">Would you like an interactive walkthrough of the game &amp; all 7 rainbow bonuses?</p>
+      </div>
+
+      <div class="p-4 space-y-3">
+        <div class="rounded-2xl bg-black/45 border border-white/10 p-3 space-y-1.5 text-[11px] text-zinc-200">
+          <div class="flex items-center gap-2 font-extrabold text-amber-300">
+            <span>🌈</span>
+            <span>Interactive Step-by-Step Guide Includes:</span>
+          </div>
+          <ul class="space-y-1 text-[10.5px] text-zinc-300 pl-1">
+            <li>• 4-Color Spectral Deck (Aces = 1 pt, Faces = 0 pts)</li>
+            <li>• Color-Uniqueness Hit/Stand Drawing Rules</li>
+            <li>• Live felt highlights &amp; sample hands for every bonus (Mini, Broken, Natural Tie, Player/Banker, Double &amp; Pot O' Gold)</li>
+          </ul>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-tutorial-decline" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-extrabold text-zinc-200 uppercase active:scale-95">
+            No Thanks, Play
+          </button>
+          <button id="btn-tutorial-accept" type="button" class="py-2.5 rounded-xl bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-black text-xs font-black uppercase tracking-wider shadow-[0_0_18px_rgba(255,186,11,0.5)] border border-yellow-200 active:scale-95">
+            Start Tutorial →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE STEP-BY-STEP RAINBOW BACCARAT TUTORIAL OVERLAY            -->
+  <!-- ===================================================================== -->
+  <div id="interactive-tutorial-overlay" class="fixed inset-0 z-[70] hidden flex-col justify-between pointer-events-none">
+    <!-- Top Interactive Tutorial Card -->
+    <div class="pointer-events-auto mx-auto w-full max-w-[440px] px-2.5 pt-2">
+      <div class="rounded-3xl bg-[#131024]/95 backdrop-blur-md border-2 border-amber-400 shadow-[0_12px_40px_rgba(0,0,0,0.92),0_0_25px_rgba(255,186,11,0.45)] overflow-hidden">
+        <!-- Header & Step Dots -->
+        <div class="flex items-center justify-between px-3.5 py-2 bg-gradient-to-r from-amber-500/25 via-purple-600/30 to-amber-500/25 border-b border-amber-400/30">
+          <div class="flex items-center gap-1.5">
+            <span id="tut-step-badge" class="px-2 py-0.5 rounded-full bg-amber-400 text-black text-[9.5px] font-black uppercase tracking-wider">STEP 1 OF 9</span>
+            <span id="tut-payout-pill" class="px-2 py-0.5 rounded-full bg-black/65 border border-amber-300/40 text-amber-300 font-mono text-[9.5px] font-black">BASICS</span>
+          </div>
+          <button id="btn-tutorial-close" type="button" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-zinc-200 uppercase">
+            Exit ✕
+          </button>
+        </div>
+
+        <!-- Step Progress Bar -->
+        <div class="w-full h-1 bg-white/10">
+          <div id="tut-progress-bar" class="h-full bg-gradient-to-r from-red-500 via-yellow-400 to-emerald-400 transition-all duration-300" style="width: 11%;"></div>
+        </div>
+
+        <!-- Body -->
+        <div class="p-3 space-y-2">
+          <h3 id="tut-title" class="text-sm sm:text-base font-black text-white tracking-tight"></h3>
+          <p id="tut-desc" class="text-[11px] text-zinc-200 leading-snug"></p>
+
+          <!-- Sample Hand Visual Stage -->
+          <div id="tut-example-box" class="rounded-2xl bg-black/55 border border-white/15 p-2 space-y-1.5">
+            <div class="flex items-center justify-between text-[9px] font-black uppercase tracking-wider text-amber-300">
+              <span id="tut-example-label">EXAMPLE HAND</span>
+              <span id="tut-example-result" class="text-emerald-300 font-mono"></span>
+            </div>
+            <div id="tut-cards-stage" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Interactive Action Prompt & Navigation -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btn-tut-prev" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10.5px] font-extrabold text-zinc-200 uppercase active:scale-95 disabled:opacity-40">
+              ← Back
+            </button>
+            <button id="btn-tut-try-bet" type="button" class="flex-1 py-2 px-2 rounded-xl bg-purple-900/90 hover:bg-purple-800 border border-purple-400/60 text-[10.5px] font-black text-purple-100 uppercase tracking-tight active:scale-95">
+              ✨ Place Sample Chip on Felt
+            </button>
+            <button id="btn-tut-next" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-black text-[10.5px] font-black uppercase tracking-wide shadow-md active:scale-95">
+              Next →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/js/game.js"></script>
+</body>
+</html>
