@@ -4150,7 +4150,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     if (gl && !MP.glOff) {
       let ok = false;
       try {
-        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, brail: MP.brailURL, brailW: MP_BRAIL_W });
+        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d });
       } catch (e) {
         ok = false;
       }
@@ -6566,38 +6566,12 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="url(#mpao-b)" opacity="' + a + '"/>';
     };
     return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + " " + MP_SH + '" overflow="visible" aria-hidden="true"><defs><radialGradient id="mpao-b"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".55" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="mpao-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".3" stop-color="#3a2c20" stop-opacity=".9"/><stop offset=".55" stop-color="#8a6a44" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="mpao-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="' + x0 + '" y="' + T.TOP + '" width="' + (x1 - x0) + '" height="260" fill="url(#mpao-t)" opacity=".55"/>' + // under the shoe, the discard rack and the tray
-    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 590, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
+    blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 372, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
   }
+  const MP_FELT_BACK = 320;
   function mpBackRailSvg(x0, x1) {
-    const T = MP_3D, w = MP_BRAIL_W;
-    return '<div class="mp-brail" style="left:' + x0 + "px;top:" + (T.TOP - w) + "px;width:" + (x1 - x0) + "px;height:" + w + "px;" + (MP.brailURL ? "background-image:url(" + MP.brailURL + ")" : "") + '"></div>';
-  }
-  const MP_BRAIL_W = 137;
-  function mpBackRailTex() {
-    const src = mpThemePlate(), im = new Image();
-    im.onload = function() {
-      try {
-        const sx = 1215, sw = 280, sy = 1566, sh = 110, out = Math.round(2 * MP_3D.R / 1.25);
-        const cv = document.createElement("canvas");
-        cv.width = out;
-        cv.height = sh;
-        const cx = cv.getContext("2d");
-        for (let x = 0, i = 0; x < out; x += sw, i++) {
-          cx.save();
-          cx.translate(i % 2 ? x + sw : x, sh);
-          cx.scale(i % 2 ? -1 : 1, -1);
-          cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
-          cx.restore();
-        }
-        MP.brailURL = cv.toDataURL("image/webp", 0.9);
-        document.querySelectorAll(".mp-brail").forEach(function(el) {
-          el.style.backgroundImage = "url(" + MP.brailURL + ")";
-        });
-        if (MP.gl && MP.cam && !MP.cam.seated) mp3dDraw();
-      } catch (e) {
-      }
-    };
-    im.src = src;
+    const d = 330;
+    return '<div class="mp-brail" style="left:' + (x0 - 4) + "px;top:" + (MP_FELT_BACK - d) + "px;width:" + (x1 - x0 + 8) + "px;height:" + d + 'px"></div><div class="mp-ledge-sh" style="left:' + (x0 + 60) + "px;top:" + MP_FELT_BACK + "px;width:" + (x1 - x0 - 120) + 'px"></div>';
   }
   function mpCupsSvg() {
     const T = MP_3D, rc = 1688, r = 54;
@@ -7242,7 +7216,6 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       MP.railRGB = c;
       if (MP.cam && !MP.cam.seated) mp3dDraw();
     });
-    mpBackRailTex();
     document.querySelectorAll("image.mp-scr").forEach(function(im) {
       im.setAttribute("href", mpThemeScript());
     });
@@ -7479,6 +7452,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     MP.deckRaf = requestAnimationFrame(step);
   }
   const MP_TRAY_IMG = "/assets/tray-full.webp";
+  const MP_TRAY_Y = 88;
   const MP_TRAY_EMPTY_IMG = "/assets/tray-empty.webp";
   const MP_TRQ = {
     D: [1, 5, 25, 100, 500, 100, 25, 5, 5, 1],
@@ -7523,7 +7497,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     return "M" + (cx - rx).toFixed(1) + " " + cy.toFixed(1) + "a" + rx.toFixed(1) + " " + ry.toFixed(1) + " 0 1 0 " + (2 * rx).toFixed(1) + " 0a" + rx.toFixed(1) + " " + ry.toFixed(1) + " 0 1 0 " + (-2 * rx).toFixed(1) + " 0Z";
   }
   function mpTrayChipsSvg() {
-    const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = 306, T = MP_TRQ;
+    const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = MP_TRAY_Y, T = MP_TRQ;
     let defs = '<image id="trq-full" href="' + MP_TRAY_IMG + '" width="1200" height="426"/><radialGradient id="trq-sh"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="trq-lf" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#e0ecff" stop-opacity=".07"/><stop offset="1" stop-color="#b9cdf0" stop-opacity=".16"/></radialGradient><linearGradient id="trq-le" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#cfe0ff"/><stop offset="1" stop-color="#8aa6d6"/></linearGradient>', tubes = "";
     for (let t = 0; t < 10; t++) {
       const src = T.SRC[t], fc = T.FRONT + T.FRY, fx = mpTrqAxis(src, fc), frx = mpTrqHw(fc) - 1, mv = mpTrqMove(src, t);

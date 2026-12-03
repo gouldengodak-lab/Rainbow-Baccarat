@@ -4529,7 +4529,7 @@ function mp3dDraw() {
   MP.gl = false; mp3dFloor(c, st);
   if (gl && !MP.glOff) {
     let ok = false;
-    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, brail: MP.brailURL, brailW: MP_BRAIL_W }); } catch (e) { ok = false; }
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d }); } catch (e) { ok = false; }
     if (ok) {
       MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
       st.classList.add('gl');   // (the 3D table has its own raised back rail; the flat one is hidden in table view)
@@ -6206,36 +6206,19 @@ function mpContactSvg() {
     // under the shoe, the discard rack and the tray
     blob(2440, 650, 250, 120, .85) + blob(2400, 470, 190, 190, .45) +
     blob(560, 590, 190, 95, .85) + blob(560, 430, 150, 170, .4) +
-    blob(1519, 590, 470, 40, .6) +
+    blob(1519, 372, 470, 40, .6) +
     mpCupsSvg() + '</svg>';
 }
 // The padded leather rail along the dealer's side. The felt is the scene's flat plane, so the rail's upright face and its
 // rounded top are laid out behind the back edge at the depth they appear at from the table-view camera.
+// The dealer's side, as on a real table: a flat ledge of grey wood-grain laminate behind the felt's straight back edge
+// (the 3D table draws it in table view; this flat one is for seat view and phones without WebGL), and the ledge's
+// shadow on the felt along that edge.
+const MP_FELT_BACK = 320;   // the felt picture's own back edge (it's cut off cleanly here)
 function mpBackRailSvg(x0, x1) {
-  const T = MP_3D, w = MP_BRAIL_W;
-  return '<div class="mp-brail" style="left:' + x0 + 'px;top:' + (T.TOP - w) + 'px;width:' + (x1 - x0) + 'px;height:' + w + 'px;' +
-    (MP.brailURL ? 'background-image:url(' + MP.brailURL + ')' : '') + '"></div>';
-}
-// The back rail is the same padded leather as the front: a straight strip cut from the front rail in the felt picture
-// (just under the middle, where it runs straight), flipped so its inner edge meets the felt, and laid end to end
-// (every other piece mirrored, so there are no seams) across the dealer's side.
-const MP_BRAIL_W = 137;   // rail width in table units (the felt picture is drawn at 1.25x)
-function mpBackRailTex() {
-  const src = mpThemePlate(), im = new Image();
-  im.onload = function() {
-    try {
-      const sx = 1215, sw = 280, sy = 1566, sh = 110, out = Math.round(2 * MP_3D.R / 1.25);
-      const cv = document.createElement('canvas'); cv.width = out; cv.height = sh; const cx = cv.getContext('2d');
-      for (let x = 0, i = 0; x < out; x += sw, i++) {
-        cx.save(); cx.translate(i % 2 ? x + sw : x, sh); cx.scale(i % 2 ? -1 : 1, -1);   // flipped top to bottom; every other piece mirrored
-        cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); cx.restore();
-      }
-      MP.brailURL = cv.toDataURL('image/webp', 0.9);
-      document.querySelectorAll<HTMLElement>('.mp-brail').forEach(function(el) { el.style.backgroundImage = 'url(' + MP.brailURL + ')'; });
-      if (MP.gl && MP.cam && !MP.cam.seated) mp3dDraw();
-    } catch (e) {}
-  };
-  im.src = src;
+  const d = 330;
+  return '<div class="mp-brail" style="left:' + (x0 - 4) + 'px;top:' + (MP_FELT_BACK - d) + 'px;width:' + (x1 - x0 + 8) + 'px;height:' + d + 'px"></div>' +
+    '<div class="mp-ledge-sh" style="left:' + (x0 + 60) + 'px;top:' + MP_FELT_BACK + 'px;width:' + (x1 - x0 - 120) + 'px"></div>';
 }
 // Six brass cup holders set into the players' rail, one at each seat (to the player's right)
 function mpCupsSvg() {
@@ -6789,7 +6772,6 @@ function mpSetTheme(t, save) {
   if (save) { try { localStorage.setItem('rb_theme', t); } catch (e) {} }
   const pl = document.querySelector<HTMLElement>('#mp-scene .mp-plate'); if (pl) pl.src = mpThemePlate();
   if (typeof mp3dRailRGB === 'function') mp3dRailRGB(function(c) { MP.railRGB = c; if (MP.cam && !MP.cam.seated) mp3dDraw(); });
-  mpBackRailTex();
   document.querySelectorAll<HTMLElement>('image.mp-scr').forEach(function(im) { im.setAttribute('href', mpThemeScript()); });
   document.querySelectorAll<HTMLElement>('#mp-theme button[data-t]').forEach(function(b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
 }
@@ -6998,6 +6980,7 @@ function mpDeckSync(left, animate) {
 }
 // The dealer's chip tray (table view): a rendered brushed-metal tray holding our own chips
 const MP_TRAY_IMG = '/assets/tray-full.webp';
+const MP_TRAY_Y = 88;   // set into the dealer's ledge, as on a real table: its front edge just onto the felt
 // The dealer's chip tray is live: an empty tray with each tube's chips drawn over it from the painted full tray.
 // A tube fills from the dealer's end (the back, under the tray's lip) out toward the player, so the chip you see face-on
 // is always the one nearest the player: taking a chip away brings that face one chip closer to the dealer.
@@ -7038,7 +7021,7 @@ function mpTrqBand(t, y0, yb) {
 function mpTrqEll(cx, cy, rx, ry) { return 'M' + (cx - rx).toFixed(1) + ' ' + cy.toFixed(1) + 'a' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ' 0 1 0 ' + (2 * rx).toFixed(1) + ' 0a' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ' 0 1 0 ' + (-2 * rx).toFixed(1) + ' 0Z'; }
 function mpTrayChipsSvg() {
   // a touch shorter than the artwork's own shape (front edge pulled toward the dealer) so it stays clear of the rainbow
-  const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = 306, T = MP_TRQ;
+  const w = 820, h = Math.round(w * 426 / 1200 * 0.92), x = 1109, y = MP_TRAY_Y, T = MP_TRQ;
   let defs = '<image id="trq-full" href="' + MP_TRAY_IMG + '" width="1200" height="426"/>' +
     '<radialGradient id="trq-sh"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
     // the lammer: a clear acrylic disc half a chip across, with a bright edge, so the chip behind shows through

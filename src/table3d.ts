@@ -22,9 +22,10 @@ const floorMats: { carpet: MeshBasicMaterial; haze: MeshBasicMaterial } = { carp
 // the rail's outer edge, pulled in by `inset` (same points as mp3dRim in game.ts)
 function rim(T: T3, inset: number): number[][] {
   const r = T.R - inset, pts: number[][] = [];
-  for (let y = T.TOP + 40; y < T.CY; y += 60) pts.push([T.PX - r, y]);
+  for (let y = T.TOP + 26; y < T.CY; y += 60) pts.push([T.PX - r, y]);
   for (let i = 0; i <= 72; i++) { const t = Math.PI - i * Math.PI / 72; pts.push([T.PX + r * Math.cos(t), T.CY + r * Math.sin(t)]); }
-  for (let y = T.CY - 60; y >= T.TOP + 40; y -= 60) pts.push([T.PX + r, y]);
+  for (let y = T.CY - 60; y > T.TOP + 26; y -= 60) pts.push([T.PX + r, y]);
+  pts.push([T.PX + r, T.TOP + 26]);
   return pts;
 }
 // a skin round the table's edge: one ring of the rim per [inset, z] step of `prof`, stitched together
@@ -79,9 +80,10 @@ function build(T: T3) {
   if (root) { scene.remove(root); root.traverse(function(o: any) { if (o.geometry) o.geometry.dispose(); }); }
   root = new Group(); root.matrixAutoUpdate = false; scene.add(root);
   const zU = -(T.SIDE + T.BAND), zF = -T.FLOOR, y0 = (T.TOP + T.CY + T.R) / 2;
-  // padded rail side: rolls over from the felt's edge, bulges out, tucks back under to the trim
+  // padded rail: its top (under the felt picture; shows only where the picture's corners round off, so the rail runs
+  // square into the dealer's ledge), then the side: rolls over, bulges out, tucks back under to the trim
   railMat = new MeshStandardMaterial({ color: 0x50392a, roughness: 0.5, metalness: 0.05, side: DoubleSide });
-  root.add(new Mesh(edgeSkin(T, [[10, 4], [2, -8], [-4, -24], [-6, -44], [-3, -64], [4, -80], [12, -T.SIDE]]), railMat));
+  root.add(new Mesh(edgeSkin(T, [[170, 0], [100, 2], [40, 3], [10, 4], [2, -8], [-4, -24], [-6, -44], [-3, -64], [4, -80], [12, -T.SIDE]]), railMat));
   // trim band (wood) with a row of studs
   { const prof = [[12, -T.SIDE], [14, -T.SIDE - 6], [14, zU + 6], [18, zU]], g = edgeSkin(T, prof);
     bandUV(g, prof.length, rim(T, 0).length, 18);
@@ -150,15 +152,17 @@ function ledgeTex(): CanvasTexture {
   cx.fillStyle = '#3a3b40'; cx.fillRect(0, 0, W, H);
   let s = 4242; const rnd = function() { s = (s * 16807) % 2147483647; return s / 2147483647; };
   for (let i = 0; i < 420; i++) {   // long streaks along the board, light and dark, gently wavy
-    const y = rnd() * H, len = 120 + rnd() * 700, x = rnd() * W - 100, light = rnd() < 0.5;
+    const y = rnd() * H, len = 120 + rnd() * 700, x = rnd() * W, light = rnd() < 0.5;
     cx.strokeStyle = light ? 'rgba(170,172,180,' + (0.08 + rnd() * 0.2).toFixed(3) + ')' : 'rgba(8,8,10,' + (0.1 + rnd() * 0.25).toFixed(3) + ')';
     cx.lineWidth = 0.6 + rnd() * (light ? 2.4 : 3.5);
     const amp = 1 + rnd() * 4, ph = rnd() * 6;
-    cx.beginPath(); for (let k = 0; k <= 24; k++) { const xx = x + len * k / 24, yy = y + amp * Math.sin(ph + k / 4); if (k) cx.lineTo(xx, yy); else cx.moveTo(xx, yy); } cx.stroke();
+    [-W, 0, W].forEach(function(ox) { [-H, 0, H].forEach(function(oy) {   // drawn wrapped round, so the board repeats without seams
+      cx.beginPath(); for (let k = 0; k <= 24; k++) { const xx = ox + x + len * k / 24, yy = oy + y + amp * Math.sin(ph + k / 4); if (k) cx.lineTo(xx, yy); else cx.moveTo(xx, yy); } cx.stroke();
+    }); });
   }
   const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; return t;
 }
-const LEDGE = 380;   // how far the ledge runs back from the felt (table units)
+const LEDGE = 330, LEDGE_FRONT = 26;   // depth; and where it starts: at the felt's own back edge (TOP + 26)   // how far the ledge runs back from the felt (table units)
 function buildBackRail(T: T3, w: number) {
   const old = root.getObjectByName('brail'); if (old) { root.remove(old); (old as any).geometry.dispose(); }
   const zt = 10, rr = 10, prof: number[][] = [[-2, 0]];   // [distance back from the felt's edge, height], front edge to back
@@ -166,11 +170,11 @@ function buildBackRail(T: T3, w: number) {
   prof.push([LEDGE - 6, zt], [LEDGE, zt - 6], [LEDGE, -(T.SIDE + T.BAND)]);
   const x0 = T.PX - T.R - 4, x1 = T.PX + T.R + 4, xs = [x0, x1], np = prof.length;
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  xs.forEach(function(x) { prof.forEach(function(q) { pos.push(x, T.TOP - q[0], q[1]); uv.push((x - x0) / 900, q[0] / 900 + (q[1] < 0 ? -q[1] / 900 : 0)); }); });
+  xs.forEach(function(x) { prof.forEach(function(q) { pos.push(x, T.TOP + LEDGE_FRONT - q[0], q[1]); uv.push((x - x0) / 900, q[0] / 900 + (q[1] < 0 ? -q[1] / 900 : 0)); }); });
   for (let j = 0; j < np - 1; j++) { const a = j, b = j + 1, c = np + j, d = c + 1; idx.push(a, b, c, b, d, c); }
   // the two ends, closed off
-  [0, 1].forEach(function(e) { const base = pos.length / 3; prof.forEach(function(q) { pos.push(xs[e], T.TOP - q[0], q[1]); uv.push(q[0] / 900, q[1] / 900); });
-    pos.push(xs[e], T.TOP - LEDGE / 2, -(T.SIDE + T.BAND)); uv.push(0, 0); const cI = base + np;
+  [0, 1].forEach(function(e) { const base = pos.length / 3; prof.forEach(function(q) { pos.push(xs[e], T.TOP + LEDGE_FRONT - q[0], q[1]); uv.push(q[0] / 900, q[1] / 900); });
+    pos.push(xs[e], T.TOP + LEDGE_FRONT - LEDGE / 2, -(T.SIDE + T.BAND)); uv.push(0, 0); const cI = base + np;
     for (let j = 0; j < np - 1; j++) idx.push(base + j, base + j + 1, cI); });
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
