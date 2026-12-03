@@ -656,7 +656,7 @@ html:not(.mp-sv) #mp-beads{visibility:hidden!important;pointer-events:none!impor
     /* table view as a real table: the furniture around the tilted felt (fades away while zooming to a seat) */
     #mp-3d{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:1;transition:opacity .45s ease .55s}
     #mp-stage:not(.ov) #mp-3d{opacity:0;transition:opacity .2s ease 0s}
-    #mp-room{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;transition:opacity .45s ease .55s}
+    #mp-room{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;transition:opacity .45s ease .55s;will-change:opacity;contain:paint}   /* its own small layer: drawn once, not redrawn every time the timer or a label changes */
     #mp-floor{position:absolute;transform-origin:0 0;pointer-events:none;background-repeat:no-repeat,repeat,repeat;transition:opacity .45s ease .55s}
     #mp-stage:not(.ov) #mp-room,#mp-stage:not(.ov) #mp-floor{opacity:0;transition:opacity .2s ease 0s}
     .mp-leds{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
@@ -6726,8 +6726,8 @@ function mp3dRoom(c, st) {
   { const back = mp3dPt(MP_3D.PX, MP_3D.TOP, 0, c)[1], bot = back + 14;
     let ph = bot, pw = ph * 1299 / 348; if (pw < W) { pw = W; ph = pw * 348 / 1299; }
     // (a touch out of focus, as a camera focused on the table would see the room behind it)
-    if (window.RB_ROOM_PHOTO) o += '<defs><filter id="m3-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="0.9"/></filter></defs>' +
-      '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none" filter="url(#m3-dof)"/>' +
+    // (no SVG blur on it: on Android phones a filtered photo kept dropping out and flickering)
+    if (window.RB_ROOM_PHOTO) o += '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none"/>' +
       '<defs><linearGradient id="m3-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040a" stop-opacity=".7"/><stop offset=".35" stop-color="#05040a" stop-opacity=".2"/><stop offset=".8" stop-color="#05040a" stop-opacity=".05"/><stop offset="1" stop-color="#05040a" stop-opacity="0"/></linearGradient></defs>' +
       '<rect width="' + W + '" height="' + bot.toFixed(1) + '" fill="url(#m3-rd)"/>'; }
 
