@@ -9676,8 +9676,32 @@ if (document.readyState === 'loading') {
     c.style.position = 'fixed'; c.style.zIndex = '40';
     c.style.left = (r.left + r.width / 2).toFixed(1) + 'px'; c.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
   }
-  new MutationObserver(place).observe(c, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { place(); themePips(); }).observe(c, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', place);
+  // The colour pips (✓ RED, ? B-PAIR (BLUE)...) in the felt's own darker colours: Red = Banker felt, Blue = Player felt,
+  // Green = Tie felt, Yellow = Double Rainbow gold; table-gold border and light gold lettering so they read on the felt.
+  var BRIGHT = { '239,68,68': 'bet-banker', '59,130,246': 'bet-player', '34,197,94': 'bet-tie', '250,204,21': 'bet-doubleRainbow' };
+  function felt(id) {
+    var z = document.querySelector('#mp-scene #' + id) || document.getElementById(id); if (!z) return '';
+    var cs = getComputedStyle(z), m = /rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(cs.backgroundImage || '');
+    return m ? m[0] : (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : '');
+  }
+  function key(rgb) { var m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); return m ? m[1] + ',' + m[2] + ',' + m[3] : ''; }
+  function themePips() {
+    var box = document.getElementById('mini-sweat-pips'); if (!box || c.classList.contains('hidden')) return;
+    box.querySelectorAll('span').forEach(function (sp) {
+      if (sp.getAttribute('data-themed')) return;
+      var dashed = sp.className.indexOf('border-dashed') >= 0, src = key(dashed ? sp.style.borderColor || sp.style.color : sp.style.background || sp.style.backgroundColor);
+      var id = BRIGHT[src]; if (!id) return;
+      var f = felt(id); if (!f) return;
+      sp.setAttribute('data-themed', '1');
+      sp.style.background = f; sp.style.color = '#fff3c4'; sp.style.textShadow = '0 1px 2px rgba(0,0,0,.7)';
+      sp.style.borderColor = 'rgb(217,188,98)'; sp.style.borderWidth = dashed ? '2px' : '1.5px'; sp.style.borderStyle = dashed ? 'dashed' : 'solid';
+      if (dashed) sp.style.opacity = '';   // (keeps its pulse)
+    });
+  }
+  var pipBox = document.getElementById('mini-sweat-pips');
+  if (pipBox) new MutationObserver(themePips).observe(pipBox, { childList: true });
 })();
 </script>
 
