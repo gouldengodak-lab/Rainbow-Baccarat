@@ -13,10 +13,10 @@ import {
 type T3 = { A: number; P: number; PX: number; PY: number; R: number; CY: number; TOP: number; SIDE: number; BAND: number; FLOOR: number };
 type Cam = { A: number; k: number; tx: number; ty: number; W: number; H: number };
 type Floor = { back: number; near: number; front: number; half: number; tile: number; carpet: string };
-type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor };
+type Opts = { T: T3; cam: Cam; rail: number[]; floor: Floor; brail?: string; brailW?: number };
 
 let renderer: WebGLRenderer = null, scene: Scene, camera: Camera, root: Group, built = '', failed = false;
-let railMat: MeshStandardMaterial, carpetTex: Texture = null, carpetUrl = '', last: Opts = null;
+let railMat: MeshStandardMaterial, brailMat: MeshStandardMaterial = null, brailUrl = '', carpetTex: Texture = null, carpetUrl = '', last: Opts = null;
 const floorMats: { carpet: MeshBasicMaterial; haze: MeshBasicMaterial } = { carpet: null, haze: null };
 
 // the rail's outer edge, pulled in by `inset` (same points as mp3dRim in game.ts)
@@ -143,6 +143,28 @@ function buildFloor(T: T3, F: Floor) {
   const hm = new Mesh(quad(), floorMats.haze); hm.renderOrder = 1; grp.add(hm);
 }
 
+// The padded back rail along the dealer's side, in the same leather as the front (the strip game.ts cuts from the felt
+// picture): rises from the felt's back edge, rounds over a padded crown and rolls down behind; it eases down to the
+// flat side rails at both ends.
+function buildBackRail(T: T3, w: number) {
+  const old = root.getObjectByName('brail'); if (old) { root.remove(old); (old as any).geometry.dispose(); }
+  const prof: number[][] = [];   // [distance back from the felt's edge, height], inner edge to outer
+  for (let i = 0; i <= 16; i++) { const t = i / 16, a = Math.PI * t; prof.push([w * (0.5 - 0.5 * Math.cos(a)) * 1.04, 48 * Math.pow(Math.sin(a), 0.6) - (t > 0.5 ? 34 * Math.pow((t - 0.5) * 2, 2) : 0)]); }
+  prof.push([w * 1.06, -T.SIDE]);
+  const xs: number[] = [], x0 = T.PX - T.R, x1 = T.PX + T.R, ease = 150;
+  for (let x = x0; x < x1; x += 40) xs.push(x); xs.push(x1);
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [], np = prof.length;
+  xs.forEach(function(x) {
+    const e = Math.min(1, Math.min(x - x0, x1 - x) / ease), h = Math.sin(e * Math.PI / 2);
+    prof.forEach(function(q, j) { pos.push(x, T.TOP - q[0], q[1] > 0 ? q[1] * h : q[1]); uv.push((x - x0) / (x1 - x0), Math.min(1, j / (np - 2))); });
+  });
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < np - 1; j++) { const a = i * np + j, b = a + 1, c = a + np, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  if (!brailMat) brailMat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.0, side: DoubleSide });
+  const m = new Mesh(g, brailMat); m.name = 'brail'; root.add(m);
+}
+
 function init(canvas: HTMLCanvasElement): boolean {
   if (renderer) return true;
   if (failed) return false;
@@ -170,6 +192,12 @@ function draw(o: Opts): boolean {
   const key = JSON.stringify(T);
   if (built !== key) { build(T); built = key; buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
   else if ((root as any)._f !== JSON.stringify(o.floor)) { buildFloor(T, o.floor); (root as any)._f = JSON.stringify(o.floor); }
+  if (!root.getObjectByName('brail')) buildBackRail(T, o.brailW || 137);
+  if (o.brail && o.brail !== brailUrl) {
+    brailUrl = o.brail;
+    new TextureLoader().load(o.brail, function(t) { t.colorSpace = SRGBColorSpace; t.anisotropy = 4; if (brailMat.map) brailMat.map.dispose(); brailMat.map = t; brailMat.needsUpdate = true; if (last) draw(last); });
+  }
+  if (!brailMat.map) brailMat.color.setRGB(o.rail[0] / 255, o.rail[1] / 255, o.rail[2] / 255, SRGBColorSpace); else brailMat.color.set(0xffffff);
   railMat.color.setRGB(o.rail[0] / 255, o.rail[1] / 255, o.rail[2] / 255, SRGBColorSpace);
   // table -> camera space: about the pivot, tilt by A, the eye P in front. Screen x = tx + k*P*X/(-Z), y = ty - k*P*Y/(-Z).
   const a = T.A * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);

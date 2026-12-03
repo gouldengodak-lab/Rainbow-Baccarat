@@ -3987,7 +3987,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     return [c.tx + c.k * (dx * Math.cos(a) - dy * Math.sin(a)), c.ty + c.k * (dx * Math.sin(a) + dy * Math.cos(a))];
   }
   const MP_3D = {
-    A: 52,
+    A: 56,
     P: 5e3,
     // tilt (deg) and camera distance
     PX: 1502,
@@ -4125,7 +4125,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
         pw = W;
         ph = pw * 348 / 1299;
       }
-      if (window.RB_ROOM_PHOTO) o += '<defs><filter id="m3-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="0.9"/></filter></defs><image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none" filter="url(#m3-dof)"/><defs><linearGradient id="m3-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040a" stop-opacity=".7"/><stop offset=".35" stop-color="#05040a" stop-opacity=".2"/><stop offset=".8" stop-color="#05040a" stop-opacity=".05"/><stop offset="1" stop-color="#05040a" stop-opacity="0"/></linearGradient></defs><rect width="' + W + '" height="' + bot.toFixed(1) + '" fill="url(#m3-rd)"/>';
+      if (window.RB_ROOM_PHOTO) o += '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none"/><defs><linearGradient id="m3-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040a" stop-opacity=".7"/><stop offset=".35" stop-color="#05040a" stop-opacity=".2"/><stop offset=".8" stop-color="#05040a" stop-opacity=".05"/><stop offset="1" stop-color="#05040a" stop-opacity="0"/></linearGradient></defs><rect width="' + W + '" height="' + bot.toFixed(1) + '" fill="url(#m3-rd)"/>';
     }
     o += '<ellipse cx="' + W / 2 + '" cy="' + H * 0.55 + '" rx="' + W * 0.8 + '" ry="' + H * 0.45 + '" fill="url(#m3-lit)"/><rect width="' + W + '" height="' + H + '" fill="url(#m3-vig)"/>';
     return o;
@@ -4150,13 +4150,14 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     if (gl && !MP.glOff) {
       let ok = false;
       try {
-        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d });
+        ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, brail: MP.brailURL, brailW: MP_BRAIL_W });
       } catch (e) {
         ok = false;
       }
       if (ok) {
         MP.gl = true;
         mp3dFloor(c, st);
+        st.classList.add("gl");
         const T2 = MP_3D, yb = mp3dPt(T2.PX, T2.TOP - 360, 0, c)[1], L = mp3dPt(T2.PX - T2.R, T2.TOP, 0, c), Rr = mp3dPt(T2.PX + T2.R, T2.TOP, 0, c), hh = Math.max(8, 26 * c.k / 0.13);
         svg.innerHTML = '<defs><linearGradient id="m3-bk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".35" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="' + (L[0] - 20).toFixed(1) + '" y="' + (yb - hh).toFixed(1) + '" width="' + (Rr[0] - L[0] + 40).toFixed(1) + '" height="' + (hh + 2).toFixed(1) + '" fill="url(#m3-bk)"/>';
         return;
@@ -6568,13 +6569,35 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
     blob(2440, 650, 250, 120, 0.85) + blob(2400, 470, 190, 190, 0.45) + blob(560, 590, 190, 95, 0.85) + blob(560, 430, 150, 170, 0.4) + blob(1519, 590, 470, 40, 0.6) + mpCupsSvg() + "</svg>";
   }
   function mpBackRailSvg(x0, x1) {
-    const T = MP_3D, y = T.TOP, face = 150, top = 210;
-    const wav = function(yy, amp) {
-      let d = "M" + x0 + " " + yy;
-      for (let x = x0; x <= x1; x += 90) d += " L" + x + " " + (yy + amp * Math.sin(x / 260) + amp * 0.5 * Math.sin(x / 97)).toFixed(1);
-      return d + " L" + x1 + " " + yy;
+    const T = MP_3D, w = MP_BRAIL_W;
+    return '<div class="mp-brail" style="left:' + x0 + "px;top:" + (T.TOP - w) + "px;width:" + (x1 - x0) + "px;height:" + w + "px;" + (MP.brailURL ? "background-image:url(" + MP.brailURL + ")" : "") + '"></div>';
+  }
+  const MP_BRAIL_W = 137;
+  function mpBackRailTex() {
+    const src = mpThemePlate(), im = new Image();
+    im.onload = function() {
+      try {
+        const sx = 1215, sw = 280, sy = 1566, sh = 110, out = Math.round(2 * MP_3D.R / 1.25);
+        const cv = document.createElement("canvas");
+        cv.width = out;
+        cv.height = sh;
+        const cx = cv.getContext("2d");
+        for (let x = 0, i = 0; x < out; x += sw, i++) {
+          cx.save();
+          cx.translate(i % 2 ? x + sw : x, sh);
+          cx.scale(i % 2 ? -1 : 1, -1);
+          cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+          cx.restore();
+        }
+        MP.brailURL = cv.toDataURL("image/webp", 0.9);
+        document.querySelectorAll(".mp-brail").forEach(function(el) {
+          el.style.backgroundImage = "url(" + MP.brailURL + ")";
+        });
+        if (MP.gl && MP.cam && !MP.cam.seated) mp3dDraw();
+      } catch (e) {
+      }
     };
-    return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + " " + MP_SH + '" overflow="visible" aria-hidden="true"><defs><linearGradient id="mpbr-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="mpbr-f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0a0705"/><stop offset=".35" stop-color="#2a1d14"/><stop offset=".8" stop-color="#4a3524"/><stop offset="1" stop-color="#6b4d34"/></linearGradient><linearGradient id="mpbr-t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a5a3d"/><stop offset=".25" stop-color="#9a7550"/><stop offset=".55" stop-color="#5a402b"/><stop offset="1" stop-color="#1b130d"/></linearGradient><linearGradient id="mpbr-s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".06" stop-color="#000" stop-opacity="0"/><stop offset=".94" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs><rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="80" fill="url(#mpbr-sh)"/><rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + top + '" rx="40" fill="url(#mpbr-t)"/><rect x="' + x0 + '" y="' + (y - face) + '" width="' + (x1 - x0) + '" height="' + (face + 4) + '" fill="url(#mpbr-f)"/><path d="' + wav(y - face - 2, 3) + '" fill="none" stroke="#c9a46a" stroke-opacity=".45" stroke-width="5"/><path d="' + wav(y - face + 14, 2) + '" fill="none" stroke="#d9bc62" stroke-opacity=".35" stroke-width="3" stroke-dasharray="14 10"/><rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + (face + top + 4) + '" fill="url(#mpbr-s)"/></svg>';
+    im.src = src;
   }
   function mpCupsSvg() {
     const T = MP_3D, rc = 1688, r = 54;
@@ -6737,7 +6760,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
           grow(mp3dPt(T.PX + sx * 820, yc + sy * 520, -T.FLOOR, unit));
         });
       });
-      const kw = 1.14 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);
+      const kw = 1.36 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);
       kk = Math.max(0.2 * W / 3150, Math.min(kw, kh));
       const tx = W / 2 - kk * (x0 + x1) / 2, ty = top + (avail - kk * (y1 - y0b)) * 0.7 - kk * y0b;
       stripTop = mp3dPt(MP_AX, MP_AY + MP_RY - MP_BW / 2, 0, { A: T.A, k: kk, tx, ty })[1];
@@ -7219,6 +7242,7 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
       MP.railRGB = c;
       if (MP.cam && !MP.cam.seated) mp3dDraw();
     });
+    mpBackRailTex();
     document.querySelectorAll("image.mp-scr").forEach(function(im) {
       im.setAttribute("href", mpThemeScript());
     });

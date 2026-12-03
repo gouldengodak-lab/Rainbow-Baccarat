@@ -388,7 +388,7 @@ const state: GameState = {
 // Leave '' to use  ws(s)://<same host>/mp  (or ?mp=wss://... in the page URL for testing).
 const MP_SERVER_URL = '';
 interface MPState {
-  gl?: boolean; glOff?: boolean; floor3d?: any;
+  brailURL?: string; gl?: boolean; glOff?: boolean; floor3d?: any;
   active: boolean;
   pendingJoin: boolean;
   connected: boolean;
@@ -4401,7 +4401,7 @@ function mpCamPt(P) {   // scene point -> stage pixels, from the current camera
 // ---- table view as a real table: the felt tilted away from you in 3D, with the rail's padded side, a trim band with
 // studs, a pedestal on four claw feet and its shadow on the floor drawn around it (scene units: the felt is z = 0, up is +z) ----
 const MP_3D = {
-  A: 52, P: 5000,            // tilt (deg) and camera distance
+  A: 56, P: 5000,            // tilt (deg) and camera distance
   PX: 1502, PY: 1420,        // the point the table tilts about (middle of the felt)
   R: 1768, CY: 762, TOP: 294, // the rail's outer edge: a half circle (centre PX, CY) with straight sides up to TOP
   SIDE: 92, BAND: 58,        // padded rail side, then the trim band under it
@@ -4503,8 +4503,8 @@ function mp3dRoom(c, st) {
   { const back = mp3dPt(MP_3D.PX, MP_3D.TOP, 0, c)[1], bot = back + 14;
     let ph = bot, pw = ph * 1299 / 348; if (pw < W) { pw = W; ph = pw * 348 / 1299; }
     // (a touch out of focus, as a camera focused on the table would see the room behind it)
-    if (window.RB_ROOM_PHOTO) o += '<defs><filter id="m3-dof" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="0.9"/></filter></defs>' +
-      '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none" filter="url(#m3-dof)"/>' +
+    if (window.RB_ROOM_PHOTO) o +=
+      '<image href="' + window.RB_ROOM_PHOTO + '" x="' + ((W - pw) / 2).toFixed(1) + '" y="' + (bot - ph).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '" preserveAspectRatio="none"/>' +
       '<defs><linearGradient id="m3-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05040a" stop-opacity=".7"/><stop offset=".35" stop-color="#05040a" stop-opacity=".2"/><stop offset=".8" stop-color="#05040a" stop-opacity=".05"/><stop offset="1" stop-color="#05040a" stop-opacity="0"/></linearGradient></defs>' +
       '<rect width="' + W + '" height="' + bot.toFixed(1) + '" fill="url(#m3-rd)"/>'; }
 
@@ -4529,9 +4529,10 @@ function mp3dDraw() {
   MP.gl = false; mp3dFloor(c, st);
   if (gl && !MP.glOff) {
     let ok = false;
-    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d }); } catch (e) { ok = false; }
+    try { ok = window.RB3D.draw({ T: MP_3D, cam: c, rail: MP.railRGB || [80, 60, 44], floor: MP.floor3d, brail: MP.brailURL, brailW: MP_BRAIL_W }); } catch (e) { ok = false; }
     if (ok) {
       MP.gl = true; mp3dFloor(c, st);   // (hides the flat carpet)
+      st.classList.add('gl');   // (the 3D table has its own raised back rail; the flat one is hidden in table view)
       // just the room in the table's shadow behind its back edge stays flat (it falls on the photo)
       const T = MP_3D, yb = mp3dPt(T.PX, T.TOP - 360, 0, c)[1], L = mp3dPt(T.PX - T.R, T.TOP, 0, c), Rr = mp3dPt(T.PX + T.R, T.TOP, 0, c), hh = Math.max(8, 26 * c.k / 0.13);
       svg.innerHTML = '<defs><linearGradient id="m3-bk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".35" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>' +
@@ -6211,22 +6212,30 @@ function mpContactSvg() {
 // The padded leather rail along the dealer's side. The felt is the scene's flat plane, so the rail's upright face and its
 // rounded top are laid out behind the back edge at the depth they appear at from the table-view camera.
 function mpBackRailSvg(x0, x1) {
-  const T = MP_3D, y = T.TOP, face = 150, top = 210;   // face: the side facing the players; top: the padded top, rolling over
-  const wav = function(yy, amp) {   // the stitched edge isn't ruler-straight: a slight, slow wave along it
-    let d = 'M' + x0 + ' ' + yy; for (let x = x0; x <= x1; x += 90) d += ' L' + x + ' ' + (yy + amp * Math.sin(x / 260) + amp * 0.5 * Math.sin(x / 97)).toFixed(1); return d + ' L' + x1 + ' ' + yy;
+  const T = MP_3D, w = MP_BRAIL_W;
+  return '<div class="mp-brail" style="left:' + x0 + 'px;top:' + (T.TOP - w) + 'px;width:' + (x1 - x0) + 'px;height:' + w + 'px;' +
+    (MP.brailURL ? 'background-image:url(' + MP.brailURL + ')' : '') + '"></div>';
+}
+// The back rail is the same padded leather as the front: a straight strip cut from the front rail in the felt picture
+// (just under the middle, where it runs straight), flipped so its inner edge meets the felt, and laid end to end
+// (every other piece mirrored, so there are no seams) across the dealer's side.
+const MP_BRAIL_W = 137;   // rail width in table units (the felt picture is drawn at 1.25x)
+function mpBackRailTex() {
+  const src = mpThemePlate(), im = new Image();
+  im.onload = function() {
+    try {
+      const sx = 1215, sw = 280, sy = 1566, sh = 110, out = Math.round(2 * MP_3D.R / 1.25);
+      const cv = document.createElement('canvas'); cv.width = out; cv.height = sh; const cx = cv.getContext('2d');
+      for (let x = 0, i = 0; x < out; x += sw, i++) {
+        cx.save(); cx.translate(i % 2 ? x + sw : x, sh); cx.scale(i % 2 ? -1 : 1, -1);   // flipped top to bottom; every other piece mirrored
+        cx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); cx.restore();
+      }
+      MP.brailURL = cv.toDataURL('image/webp', 0.9);
+      document.querySelectorAll<HTMLElement>('.mp-brail').forEach(function(el) { el.style.backgroundImage = 'url(' + MP.brailURL + ')'; });
+      if (MP.gl && MP.cam && !MP.cam.seated) mp3dDraw();
+    } catch (e) {}
   };
-  return '<svg class="mp-ao" width="' + MP_SW + '" height="' + MP_SH + '" viewBox="0 0 ' + MP_SW + ' ' + MP_SH + '" overflow="visible" aria-hidden="true"><defs>' +
-    '<linearGradient id="mpbr-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
-    '<linearGradient id="mpbr-f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0a0705"/><stop offset=".35" stop-color="#2a1d14"/><stop offset=".8" stop-color="#4a3524"/><stop offset="1" stop-color="#6b4d34"/></linearGradient>' +
-    '<linearGradient id="mpbr-t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a5a3d"/><stop offset=".25" stop-color="#9a7550"/><stop offset=".55" stop-color="#5a402b"/><stop offset="1" stop-color="#1b130d"/></linearGradient>' +
-    '<linearGradient id="mpbr-s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".06" stop-color="#000" stop-opacity="0"/><stop offset=".94" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>' +
-    // its shadow on the felt in front of it
-    '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="80" fill="url(#mpbr-sh)"/>' +
-    '<rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + top + '" rx="40" fill="url(#mpbr-t)"/>' +
-    '<rect x="' + x0 + '" y="' + (y - face) + '" width="' + (x1 - x0) + '" height="' + (face + 4) + '" fill="url(#mpbr-f)"/>' +
-    '<path d="' + wav(y - face - 2, 3) + '" fill="none" stroke="#c9a46a" stroke-opacity=".45" stroke-width="5"/>' +                        // light on the roll
-    '<path d="' + wav(y - face + 14, 2) + '" fill="none" stroke="#d9bc62" stroke-opacity=".35" stroke-width="3" stroke-dasharray="14 10"/>' +   // stitching
-    '<rect x="' + x0 + '" y="' + (y - face - top) + '" width="' + (x1 - x0) + '" height="' + (face + top + 4) + '" fill="url(#mpbr-s)"/></svg>';
+  im.src = src;
 }
 // Six brass cup holders set into the players' rail, one at each seat (to the player's right)
 function mpCupsSvg() {
@@ -6358,7 +6367,7 @@ function mpCamera(animate) {
     mp3dRim(0).forEach(function(q) { grow(mp3dPt(q[0], q[1], 0, unit)); grow(mp3dPt(q[0], q[1], -(T.SIDE + T.BAND), unit)); });
     const yc = (T.TOP + T.CY + T.R) / 2;
     [-1, 1].forEach(function(sx) { [-1, 1].forEach(function(sy) { grow(mp3dPt(T.PX + sx * 820, yc + sy * 520, -T.FLOOR, unit)); }); });
-    const kw = 1.14 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);   // a little closer: the rail's far ends may run just off the sides
+    const kw = 1.36 * (W - 4) / (x1 - x0), kh = Math.max(20, avail - 6) / (y1 - y0b);   // a little closer: the rail's far ends may run just off the sides
     kk = Math.max(0.2 * W / 3150, Math.min(kw, kh));
     const tx = W / 2 - kk * (x0 + x1) / 2, ty = top + (avail - kk * (y1 - y0b)) * 0.7 - kk * y0b;   // sits low, leaving the room and the dealer in view above it
     stripTop = mp3dPt(MP_AX, MP_AY + MP_RY - MP_BW / 2, 0, { A: T.A, k: kk, tx: tx, ty: ty })[1];
@@ -6780,6 +6789,7 @@ function mpSetTheme(t, save) {
   if (save) { try { localStorage.setItem('rb_theme', t); } catch (e) {} }
   const pl = document.querySelector<HTMLElement>('#mp-scene .mp-plate'); if (pl) pl.src = mpThemePlate();
   if (typeof mp3dRailRGB === 'function') mp3dRailRGB(function(c) { MP.railRGB = c; if (MP.cam && !MP.cam.seated) mp3dDraw(); });
+  mpBackRailTex();
   document.querySelectorAll<HTMLElement>('image.mp-scr').forEach(function(im) { im.setAttribute('href', mpThemeScript()); });
   document.querySelectorAll<HTMLElement>('#mp-theme button[data-t]').forEach(function(b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
 }
