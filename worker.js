@@ -282,6 +282,7 @@ function mpRandInt(n) {
 // ---------------------------------------------------------------------------
 const MP_CUT = 48;                  // cards left behind the cut card
 const MP_COLOR_CODE = { Red: 'R', Blue: 'B', Yellow: 'Y', Green: 'G' };
+const MP_SHOE_HIST_MAX = 100;   // finished shoes kept per table for the Shoe Stats panel
 const MP_CODE_COLOR = { R: 'Red', B: 'Blue', Y: 'Yellow', G: 'Green' };
 function mpCardCode(c) { return MP_COLOR_CODE[c.color] + c.rank; }
 function mpCodeCard(s) { const rank = s.slice(1); return { color: MP_CODE_COLOR[s[0]], rank: rank, points: rank === 'A' ? 1 : 0 }; }
@@ -675,7 +676,20 @@ class MPTable {
   }
   // ---- persistent shoe ----
   shoeLeft() { return Math.max(0, this.shoeRec.order.length - this.shoeRec.pos - MP_CUT); }
+  // A finished shoe's hands are kept (compactly: two characters a card) so players can look back at past shoes.
+  archiveShoe() {
+    if (!this.shoeRec || !this.road || !this.road.length) return;
+    const hands = this.road.map(function (h) { return (h.packet || []).map(mpCardCode).join(''); }).filter(Boolean);
+    if (!hands.length) return;
+    if (!this.hub.shoeHist) this.hub.shoeHist = new Map();
+    const list = (this.hub.shoeHist.get(this.id) || []).filter(function (s) { return s.id !== this.shoeRec.id; }, this);
+    list.push({ no: this.shoeNo, id: this.shoeRec.id, done: Date.now(), hands: hands });
+    while (list.length > MP_SHOE_HIST_MAX) list.shift();
+    this.hub.shoeHist.set(this.id, list);
+    try { this.state.storage.put('shist:' + this.id, list); } catch (e) { console.error('shoe history save failed', e); }
+  }
   newShoe(reason) {
+    this.archiveShoe();
     if (this.shoeRec && !this.shoeRec.completed) this.completeShoe();
     const no = this.shoeRec ? this.shoeRec.no + 1 : ((this.hub.savedShoes.get(this.id) || { no: 0 }).no + 1);
     this.shoeRec = mpNewShoeRecord(this.id, no, reason);
@@ -1131,6 +1145,7 @@ function mpHandleMessage(hub, conn, msg) {
   if (msg.t === 'hello') { if (!conn.player) mpJoinTable(hub, conn, mpCleanName(msg.name)); return; }
   const p = conn.player, t = conn.table;
   if (!p) return;
+  if (msg.t === 'shoes') { t.tell(p, { t: 'shoes', table: t.id, list: (hub.shoeHist && hub.shoeHist.get(t.id)) || [] }); return; }
   if (msg.t === 'sit') t.sit(p, msg.seat);
   else if (msg.t === 'stand') t.stand(p);
   else if (msg.t === 'name') { p.name = mpCleanName(msg.name); t.broadcastRoster(); }
@@ -1458,13 +1473,15 @@ async function botKeyOk(env, given) {
 // Durable Object: holds every table (one instance is plenty for this game)
 export class TableHub {
   constructor(state, env) {
-    this.hub = { tables: [], env: env, state: state, savedShoes: new Map(), savedRoads: new Map(), savedTrays: new Map(), bots: [], events: [], botTarget: 0 };
+    this.hub = { tables: [], env: env, state: state, savedShoes: new Map(), savedRoads: new Map(), savedTrays: new Map(), shoeHist: new Map(), bots: [], events: [], botTarget: 0 };
     const hub = this.hub;
     state.blockConcurrencyWhile(async function () {
       const shoes = await state.storage.list({ prefix: 'shoe:' });
       shoes.forEach(function (v, k) { hub.savedShoes.set(Number(k.slice(5)), v); });
       const roads = await state.storage.list({ prefix: 'road:' });
       roads.forEach(function (v, k) { hub.savedRoads.set(Number(k.slice(5)), v); });
+      const hist = await state.storage.list({ prefix: 'shist:' });
+      hist.forEach(function (v, k) { hub.shoeHist.set(Number(k.slice(6)), v); });
       const trays = await state.storage.list({ prefix: 'tray:' });
       trays.forEach(function (v, k) { hub.savedTrays.set(Number(k.slice(5)), v); });
       hub.cage = (await state.storage.get('cage')) || null;   // the cage carries on exactly as it was left
