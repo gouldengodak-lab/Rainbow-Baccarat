@@ -955,7 +955,7 @@
     .mph .l .wd.dst-on .dst{opacity:1;transform:translate(-50%,-100%)}
     .mph .l .wd .dst.draw{color:#fde68a}
     /* both sides: the STANDS / DRAWS line sits halfway between the pill and where a winning hand's cards end up (pushed down half a card) */
-    .mph .l .wd .dst{translate:0 var(--dst-y,0px)}
+    .mph .l .wd .dst{translate:var(--dst-x,0px) var(--dst-y,0px)}
     body.mp-mode #btn-deal{white-space:nowrap}
     /* bottom bar: keep READY on screen on narrow phones (chips shrink a little before anything falls off) */
     body.mp-mode #btn-deal{padding-left:10px;padding-right:10px;letter-spacing:.03em}
@@ -1380,6 +1380,17 @@
     /* no fade on the boxes' outline and felt (it showed the old blue / red for a moment); the suspense and rainbow-hit glows still animate */
     body.sp-table #player-zone,body.sp-table #banker-zone{transition-property:box-shadow,transform,filter,opacity!important}
     body.sp-table #player-cards,body.sp-table #banker-cards{position:relative;z-index:1}
+
+    /* ===== sweat + win glows in the table's own gold (not amber / orange / white), so they match the theme ===== */
+    :root{--tg:217,188,98;--tg-hi:255,243,196}   /* table gold #d9bc62, its highlight #fff3c4 */
+    @keyframes rbSuspenseGold{0%,100%{box-shadow:0 0 12px rgba(var(--tg),.45),inset 0 0 12px rgba(var(--tg),.22)}
+      50%{box-shadow:0 0 26px rgba(var(--tg),.95),0 0 44px rgba(var(--tg),.55),inset 0 0 18px rgba(var(--tg-hi),.3)}}
+    @keyframes rbZonePulseGold{0%,100%{box-shadow:inset 0 0 0 0 rgba(var(--tg),0)}50%{box-shadow:inset 0 0 34px 6px rgba(var(--tg),.55),inset 0 0 0 2px rgba(var(--tg-hi),.55)}}
+    @keyframes rbWinGlowGold{0%,100%{box-shadow:inset 0 0 16px 3px rgba(var(--tg),.4)}50%{box-shadow:inset 0 0 40px 10px rgba(var(--tg-hi),.7)}}
+    .hand-suspense{animation-name:rbSuspenseGold!important;border-color:rgb(var(--tg))!important}
+    .mph.hand-suspense > #player-cards::before,.mph.hand-suspense > #banker-cards::before{border-color:rgb(var(--tg))!important;animation-name:rbSuspenseGold!important}
+    #mp-scene .mini-rainbow-sweat-zone,#mp-scene .broken-rainbow-sweat-zone,#mp-scene .double-rainbow-sweat-zone,#mp-scene .hand-suspense{animation-name:rbZonePulseGold!important;filter:none!important}
+    #mp-scene .bet-zone.winner-flash{animation-name:rbWinGlowGold!important}
 </style>
 <script>document.addEventListener("contextmenu",function(e){e.preventDefault()});document.addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(e.key==="F12"||(e.ctrlKey&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&"ijc".indexOf(k)>-1)){e.preventDefault()}});</script><style>html:not(.rb-ready) body{visibility:hidden}html:not(.rb-ready){background:#05040a}</style>
 <script>setTimeout(function(){document.documentElement.classList.add('rb-ready')},10000)</script>   <!-- (safety net) -->
@@ -4500,6 +4511,25 @@ function wait(ms) {
   const scaled = Math.max(45, Math.round(ms / mult));
   return new Promise(function(resolve) { setTimeout(resolve, scaled); });
 }
+// The big moments (rainbows, Broken Rainbow, Double Rainbow, Pot O' Gold) always get their full time, whatever the
+// play speed, so their bursts and glows are never cut off (slow motion still makes them longer).
+function waitFull(ms) {
+  const mult = getSpeedMultiplier();
+  return new Promise(function(resolve) { setTimeout(resolve, Math.max(ms, Math.round(ms / mult))); });
+}
+// Everything else that animates once (cards dealt and revealed, chips popping in, sweat flips...) plays at the same
+// speed as the game, so at 2x / 3x it finishes inside the shorter pauses instead of being cut short or overlapping
+// the next step. Looping glows and the big-moment effects keep their own pace.
+document.addEventListener('animationstart', function(e) {
+  const m = getSpeedMultiplier(); if (m === 1) return;
+  const el = e.target;
+  if (!el || !el.getAnimations || (el.closest && el.closest('#rainbow-burst-layer,.winner-flash,#mp-callout,#mp-minifx,#mp-fxlayer'))) return;
+  el.getAnimations().forEach(function(a) {
+    if (a.animationName !== e.animationName) return;
+    const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+    if (t && t.iterations !== Infinity) a.playbackRate = m;
+  });
+}, true);
 
 // ----------------------------------------------------------------------------
 // 5. SLOW, SUSPENSEFUL DEALING SEQUENCE & UNIFIED 3-STAGE THEATRICAL SWEAT ENGINE
@@ -4707,20 +4737,20 @@ async function runFourthCardRainbowSweatSequence(opts) {
       if (singleRainbowZone) singleRainbowZone.classList.add('winner-flash');
       setBanner("🏆 POT O' GOLD JACKPOT! DOUBLE 4-COLOR RAINBOW TIED 4–4!", true);
       sfx.playWinFanfare(true);
-      await wait(1650);
+      await waitFull(1650);
     } else if (isDoubleSweat) {
       triggerGoldJackpotBurstFlash();
       if (doubleRainbowZone) doubleRainbowZone.classList.add('winner-flash');
       if (singleRainbowZone) singleRainbowZone.classList.add('winner-flash');
       setBanner('✨ DOUBLE RAINBOW HIT! BOTH HANDS 4 COLORS (100 TO 1)!', true);
       sfx.playWinFanfare(true);
-      await wait(1550);
+      await waitFull(1550);
     } else {
       triggerRainbowBurstFlash();
       if (singleRainbowZone) singleRainbowZone.classList.add('winner-flash');
       setBanner('🌈 ' + sideUpper + ' RAINBOW HIT! 4 COLORS PAYS 10 TO 1!', true);
       sfx.playWinFanfare(true);
-      await wait(1400);
+      await waitFull(1400);
     }
 
     if (singleRainbowZone) singleRainbowZone.classList.remove('winner-flash');
@@ -4831,7 +4861,7 @@ async function runMiniRainbowSweatSequence(p1, b1, p2, b2) {
     }
     setBanner('🌈 MINI RAINBOW HIT! 4 COLORS ON THE FLOP (8:1)!', true);
     sfx.playWinFanfare(true);
-    await wait(1450);
+    await waitFull(MP.active ? MP_MINI_MS : 1450);   // multiplayer: until the Mini Rainbow effect has played out
     if (miniZone) miniZone.classList.remove('winner-flash');
   } else {
     if (miniZone) miniZone.classList.remove('mini-rainbow-sweat-zone');
@@ -4959,7 +4989,7 @@ async function runBrokenRainbowSweatSequence(p1, b1, p2, b2) {
       true
     );
     sfx.playWinFanfare(true);
-    await wait(1450);
+    await waitFull(1450);
     if (brokenZone) brokenZone.classList.remove('winner-flash');
     if (natTieZone) natTieZone.classList.remove('winner-flash');
   } else {
@@ -7205,7 +7235,9 @@ function mpCalloutClear() {
   MP.coAnims = []; clearTimeout(MP.coTimer);
   ['mp-callout', 'mp-fxlayer'].forEach(function(id) { const e = document.getElementById(id); if (e) e.remove(); });
 }
-// Mini Rainbow hit: four colour tiles slam in, a rainbow draws over them, the name and 8:1 pop, sparks fly. ~1.4s.
+// Mini Rainbow hit: four colour tiles slam in, a rainbow draws over them, the name and 8:1 pop, sparks fly. ~2.3s
+// (every step stretched by MP_MINI_K so it can be taken in; at 1.4s it went by too fast).
+const MP_MINI_K = 1.6, MP_MINI_MS = Math.round(1450 * MP_MINI_K);
 function mpMiniFx() {
   const old = document.getElementById('mp-minifx'); if (old) old.remove();
   if (!MP.active || MP.seat < 0 || MP.view !== 'seat') return;
@@ -7227,8 +7259,11 @@ function mpMiniFx() {
   const nm = box.querySelector('.mf-name'), maxW = sr.width - 24;
   if (nm.scrollWidth > maxW) nm.style.fontSize = Math.floor(40 * maxW / nm.scrollWidth) + 'px';
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const anims = [], A = function(el, kf, opt) { const x = el.animate(kf, Object.assign({ fill: 'both' }, opt)); anims.push(x); return x; };
-  const total = 1450;
+  const anims = [], A = function(el, kf, opt) {
+    opt = Object.assign({}, opt); if (opt.duration) opt.duration = Math.round(opt.duration * MP_MINI_K); if (opt.delay) opt.delay = Math.round(opt.delay * MP_MINI_K);
+    const x = el.animate(kf, Object.assign({ fill: 'both' }, opt)); anims.push(x); return x;
+  };
+  const total = 1450;   // (stretched by MP_MINI_K inside A)
   if (reduce) {
     box.querySelectorAll('.mf-arc path').forEach(function(p) { p.setAttribute('stroke-dashoffset', '0'); });
     A(box, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: total });
@@ -7255,7 +7290,7 @@ function mpMiniFx() {
     });
     A(box, [{ opacity: 1 }, { opacity: 1, offset: .78 }, { opacity: 0 }], { duration: total, easing: 'ease-in' });
   }
-  setTimeout(function() { anims.forEach(function(x) { try { x.cancel(); } catch (e) {} }); box.remove(); }, total + 30);
+  setTimeout(function() { anims.forEach(function(x) { try { x.cancel(); } catch (e) {} }); box.remove(); }, MP_MINI_MS + 30);
 }
 function mpCallout() {
   mpCalloutClear(); MP.fxHold = 0;
@@ -9436,6 +9471,14 @@ function mpDstPlace(side, wd, row) {
   const pillTop = pill.offsetParent === wd ? wdTop + pill.offsetTop : (pill.getBoundingClientRect().top - br.top) / k;
   const rest = wdTop + dst.offsetTop - dst.offsetHeight / 2;
   wd.style.setProperty('--dst-y', ((cardsBot + pillTop) / 2 - rest).toFixed(1) + 'px');
+  // and across: centred on the cards themselves (the word block sits under the felt's diamond, a little off the cards)
+  let L = Infinity, R = -Infinity;
+  row.querySelectorAll('.playing-card').forEach(function(c) { const r = c.getBoundingClientRect(); if (r.width) { L = Math.min(L, r.left); R = Math.max(R, r.right); } });
+  if (isFinite(L)) {
+    const wr = wd.getBoundingClientRect(), now = parseFloat(wd.style.getPropertyValue('--dst-x')) || 0;
+    const dr = dst.getBoundingClientRect(), dc = dr.left + dr.width / 2 - now * k;   // the line's centre without any shift yet
+    wd.style.setProperty('--dst-x', (((L + R) / 2 - dc) / k).toFixed(1) + 'px');
+  }
 }
 function mpMirrorHands() {
   ['player', 'banker'].forEach(function(side) {
