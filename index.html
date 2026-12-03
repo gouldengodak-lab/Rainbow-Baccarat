@@ -6708,6 +6708,94 @@ function mp3dFloor(c, st) {
   fl.style.backgroundSize = '100% 100%,' + (96 * k).toFixed(2) + 'px ' + (96 * k).toFixed(2) + 'px,' + (F.TILE * k).toFixed(2) + 'px ' + (F.TILE * k).toFixed(2) + 'px';
   fl.style.transform = 'translate(' + c.tx.toFixed(2) + 'px,' + c.ty.toFixed(2) + 'px) perspective(' + (T.P * k).toFixed(1) + 'px) rotateX(' + c.A + 'deg) translate3d(' + (-F.HALF * k).toFixed(1) + 'px,' + ((back - T.PY) * k).toFixed(1) + 'px,' + (-T.FLOOR * k).toFixed(1) + 'px)';
 }
+// The room behind the table, painted once into a plain picture (a canvas) each time the camera settles. Drawn as live
+// SVG it cost the phone's graphics memory on every redraw, and on Android the room (and then the table) dropped out.
+const MP_ROOM_IMGS = {};
+function mpRoomImg(key, src, then) {
+  let im = MP_ROOM_IMGS[key];
+  if (!im || im.srcKey !== src) { im = MP_ROOM_IMGS[key] = new Image(); im.srcKey = src; im.onload = function() { im.ready = true; then(); }; im.src = src; }
+  return im.ready ? im : null;
+}
+function mp3dRoomPaint(c) {
+  const cv = document.getElementById('mp-room'); if (!cv || !cv.getContext) return;
+  const W = c.W, H = c.H, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const again = function() { if (MP.cam && !MP.cam.seated) mp3dRoomPaint(MP.cam); };
+  const photo = window.RB_ROOM_PHOTO ? mpRoomImg('photo', window.RB_ROOM_PHOTO, again) : null;
+  const grain = MP_GRAIN ? mpRoomImg('grain', MP_GRAIN, again) : null;
+  const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
+  if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
+  g.fillStyle = (getComputedStyle(document.documentElement).getPropertyValue('--felt') || '').trim() || '#232220';
+  g.fillRect(0, 0, W, H);
+  if (grain) { g.globalAlpha = 0.5; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  // the casino behind the table: the photo fills the top half, its floor running just under the table's back edge
+  const back = mp3dPt(MP_3D.PX, MP_3D.TOP, 0, c)[1], bot = back + 14;
+  let ph = bot, pw = ph * 1299 / 348; if (pw < W) { pw = W; ph = pw * 348 / 1299; }
+  if (photo) {
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(photo, (W - pw) / 2, bot - ph, pw, ph);
+    const lg = g.createLinearGradient(0, 0, 0, bot);
+    lg.addColorStop(0, 'rgba(5,4,10,.7)'); lg.addColorStop(0.35, 'rgba(5,4,10,.2)'); lg.addColorStop(0.8, 'rgba(5,4,10,.05)'); lg.addColorStop(1, 'rgba(5,4,10,0)');
+    g.fillStyle = lg; g.fillRect(0, 0, W, bot);
+  }
+  // a soft light on the table and floor, then the vignette (both oval, so drawn in a stretched unit square)
+  g.save(); g.translate(W / 2, H * 0.55); g.scale(W * 0.8, H * 0.45);
+  let rg = g.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+  g.save(); g.scale(W, H);
+  rg = g.createRadialGradient(0.5, 0.45, 0, 0.5, 0.45, 0.75); rg.addColorStop(0.45, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = rg; g.fillRect(0, 0, 1, 1); g.restore();
+  const carpet = mpRoomImg('carpet', MP_CARPET, again);
+  if (carpet) mp3dFloorPaint(g, c, dpr, carpet, grain);
+  if (MP.room3d) {
+    if (MP.room3dImgKey !== MP.room3d) {
+      if (MP.room3dUrl) URL.revokeObjectURL(MP.room3dUrl);
+      MP.room3dUrl = URL.createObjectURL(new Blob([MP.room3d], { type: 'image/svg+xml' }));
+      MP.room3dImgKey = MP.room3d;
+      const im = MP.room3dImg = new Image(); im.onload = function() { if (MP.room3dImg === im) { im.ready = true; again(); } }; im.src = MP.room3dUrl;
+    }
+    if (MP.room3dImg && MP.room3dImg.ready) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.drawImage(MP.room3dImg, 0, 0, W, H); }
+  }
+}
+// The carpet in perspective, a row of pixels at a time: each screen row is one line across the floor, so it is the
+// carpet pattern stretched to that line's width (the same picture the old 3D-tilted carpet made, without the 3D layer)
+function mp3dFloorPaint(g, c, dpr, carpet, grain) {
+  const F = MP_FLOOR, T = MP_3D, W = c.W, H = c.H, k = c.k;
+  const fy = function(y) { return mp3dPt(T.PX, y, -T.FLOOR, c)[1]; };
+  const findY = function(sy, lo, hi) { let a = lo, b = hi; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (fy(m) < sy) a = m; else b = m; } return (a + b) / 2; };
+  const pb = mp3dPt(T.PX, T.TOP, 0, c)[1] + 14;
+  const yFar = findY(pb - 70, -40000, T.PY), yNear = findY(pb + 6, -40000, T.PY);
+  const back = Math.min(F.BACK, yFar), L = Math.max(10, (yNear - back) * k);
+  const top = Math.max(0, fy(back)), bottom = Math.min(H, fy(F.FRONT));
+  if (!(bottom > top)) return;
+  const cp = g.createPattern(carpet, 'repeat'), gp = grain ? g.createPattern(grain, 'repeat') : null;
+  const cw = carpet.naturalWidth, ch = carpet.naturalHeight, gw = grain ? grain.naturalWidth : 1, gh = grain ? grain.naturalHeight : 1;
+  const step = 1 / dpr, x0w = T.PX - F.HALF;
+  const ramp = function(d, pts) { for (let i = 1; i < pts.length; i++) if (d <= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return pts[pts.length - 1][1]; };
+  const hazePts = [[0, .85], [L * 1.2, .55], [L * 2.6, .15], [L * 4, 0]], maskPts = [[0, 0], [L * 0.55, .55], [L, 1]];
+  g.save();
+  let Y = back;
+  for (let sy = top; sy < bottom; sy += step) {
+    Y = findY(sy + step / 2, Y - 1, F.FRONT + 1);
+    const p0 = mp3dPt(x0w, Y, -T.FLOOR, c), p1 = mp3dPt(x0w + 2 * F.HALF, Y, -T.FLOOR, c);
+    const sx = (p1[0] - p0[0]) / (2 * F.HALF);   // screen pixels per scene unit across this line
+    const xl = Math.max(0, p0[0]), xr = Math.min(W, p1[0]); if (!(xr > xl)) continue;
+    const d = (Y - back) * k, m = ramp(d, maskPts); if (m <= 0) continue;
+    const rowH = step + 0.02;
+    // carpet: one tile is F.TILE scene units
+    const cs = sx * F.TILE / cw, cv = ((Y - back) / F.TILE * ch) % ch;
+    cp.setTransform(new DOMMatrix([cs, 0, 0, 1, p0[0], sy - cv]));
+    g.globalAlpha = m; g.fillStyle = cp; g.fillRect(xl, sy, xr - xl, rowH);
+    if (gp) {   // the woven grain: one tile is 96 scene units
+      const gs = sx * 96 / gw, gv = ((Y - back) / 96 * gh) % gh;
+      gp.setTransform(new DOMMatrix([gs, 0, 0, 1, p0[0], sy - gv]));
+      g.fillStyle = gp; g.fillRect(xl, sy, xr - xl, rowH);
+    }
+    const a = ramp(d, hazePts); if (a > 0) { g.globalAlpha = m * a; g.fillStyle = 'rgb(16,11,6)'; g.fillRect(xl, sy, xr - xl, rowH); }
+  }
+  g.restore();
+}
 function mp3dRoom(c, st) {
   const W = c.W, H = c.H;
   let seed = 5150; const rnd = function() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };   // the same scatter every time
@@ -6741,12 +6829,11 @@ function mp3dDraw() {
   const st = document.getElementById('mp-stage'), c = MP.cam; if (!st || !c) return;
   let svg = document.getElementById('mp-3d');
   if (!svg) {
-    st.insertAdjacentHTML('afterbegin', '<svg id="mp-room" aria-hidden="true"></svg><svg id="mp-3d" aria-hidden="true"></svg>');
+    st.insertAdjacentHTML('afterbegin', '<canvas id="mp-room" aria-hidden="true"></canvas><svg id="mp-3d" aria-hidden="true"></svg>');
     svg = document.getElementById('mp-3d');
   }
   if (c.seated) return;   // kept as drawn for table view; hidden in seat view
-  document.getElementById('mp-room').innerHTML = mp3dRoom(c, st);
-  mp3dFloor(c, st);
+  { const fl = document.getElementById('mp-floor'); if (fl) fl.remove(); }   // the carpet is painted into the room picture now
   const T = MP_3D, P = function(x, y, z) { return mp3dPt(x, y, z, c); }, f = function(q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); };
   const rgb = MP.railRGB || [80, 60, 44];
   const band = function(inset, z0, z1) {   // a strip of the table's side between heights z0 and z1
@@ -6806,7 +6893,10 @@ function mp3dDraw() {
   const sl = [[0, -14, 1.05], [-14, -32, .85], [-32, -52, .62], [-52, -72, .45], [-72, -T.SIDE, .3]];
   sl.forEach(function(q) { o += '<polygon points="' + band(0, q[0], q[1]) + '" fill="' + mp3dShade(rgb, q[2]) + '" stroke="' + mp3dShade(rgb, q[2]) + '" stroke-width=".6"/>'; });
   o += '<polyline points="' + mp3dRim(0).map(function(q) { return f(P(q[0], q[1], -3)); }).join(' ') + '" fill="none" stroke="' + mp3dShade(rgb, 1.5, .55) + '" stroke-width="' + Math.max(.6, 6 * c.k).toFixed(1) + '"/>';
-  svg.innerHTML = o;
+  // the table's base, rail side and pedestal go into the same room picture (drawn from this SVG, off screen)
+  svg.innerHTML = '';
+  MP.room3d = '<svg xmlns="http://www.w3.org/2000/svg" width="' + c.W + '" height="' + c.H + '" viewBox="0 0 ' + c.W + ' ' + c.H + '">' + o + '</svg>';
+  mp3dRoomPaint(c);
 }
 function mpRbarLayout() {
   const st = document.getElementById('mp-stage'), c = MP.cam; if (!st || !c) return;
