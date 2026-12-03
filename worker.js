@@ -1161,6 +1161,27 @@ function shoeReplayHands(cardOrder, firstPlay, handsDealt) {
   if (handsDealt != null && handsDealt !== '' && Number.isFinite(Number(handsDealt))) hands = hands.slice(0, Number(handsDealt));
   return hands;
 }
+function shoeCardCode(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (/^[RBYG][AKQJ]$/i.test(s)) return s.toUpperCase();
+  const m = s.match(/(red|blue|yellow|green)\W*(a|ace|k|king|q|queen|j|jack)\b/i) || s.match(/\b(a|ace|k|king|q|queen|j|jack)\W*(?:of\W*)?(red|blue|yellow|green)/i);
+  if (!m) return null;
+  const col = /^(red|blue|yellow|green)$/i.test(m[1]) ? m[1] : m[2], rk = col === m[1] ? m[2] : m[1];
+  return col[0].toUpperCase() + rk[0].toUpperCase();
+}
+// Reads the EVERY CARD block from each per-shoe tab (needs the small 'ShoeCards' export added to the Apps Script).
+async function sheetShoeCards(env) {
+  const base = env.GSHEET_WEBHOOK_URL + (env.GSHEET_WEBHOOK_URL.indexOf('?') < 0 ? '?' : '&') + 'action=export&key=' + encodeURIComponent(env.STATS_KEY) + '&tab=ShoeCards';
+  const out = []; let offset = 0;
+  for (let guard = 0; guard < 100; guard++) {
+    const page = await fetch(base + '&offset=' + offset + '&limit=20', { redirect: 'follow' }).then(function (r) { return r.json(); });
+    if (!page || page.ok === false) throw new Error((page && page.error) || 'could not read the shoe tabs');
+    (page.shoes || []).forEach(function (s) { out.push(s); });
+    offset += page.count || 0;
+    if (!page.count || offset >= (page.total || 0)) break;
+  }
+  return out;
+}
 async function shoeBackfill(hub, force) {
   const env = hub.env, store = hub.state.storage;
   if (hub.backfillRunning) return hub.backfillStatus || { running: true };
@@ -1178,18 +1199,37 @@ async function shoeBackfill(hub, force) {
       if (r.eventType && String(r.eventType) !== 'SHOE_COMPLETED') return;
       finished[String(r.shoeId)] = { hands: r.handsDealt, done: Date.parse(r.shoeCompletedAt) || 0 };
     });
-    const created = (await sheetExportAll(env, 'Shoes', 150)).filter(function (r) {
-      return String(r.eventType) === 'SHOE_CREATED' && /^Table-\d+$/.test(String(r.tableId)) && r.cardOrder && r.shoeId;
+    const tableOf = function (r) { const m = String(r.shoeId || '').match(/^T(\d+)-S\d+-/) || String(r.tableId || '').match(/^Table-(\d+)$/); return m ? Number(m[1]) : null; };
+    let shoeRows = [];
+    try { shoeRows = await sheetExportAll(env, 'Shoes', 150); } catch (e) { status.shoesTabError = String(e.message || e); }
+    status.shoesTabRows = shoeRows.length;
+    status.shoesTabColumns = shoeRows.length ? Object.keys(shoeRows[0]).slice(0, 40) : [];
+    let created = shoeRows.filter(function (r) { return (!r.eventType || String(r.eventType) === 'SHOE_CREATED') && tableOf(r) != null && r.cardOrder; });
+    // the per-shoe tabs (named by shoe ID) each list every card; use them for any shoe the Shoes tab has no card order for
+    const haveOrder = new Set(created.map(function (r) { return String(r.shoeId); }));
+    let tabs = [];
+    try { tabs = await sheetShoeCards(env); } catch (e) { status.shoeTabsError = String(e.message || e); }
+    status.shoeTabsRead = tabs.length;
+    tabs.forEach(function (s) {
+      const id = String(s.id || '');
+      if (haveOrder.has(id) || tableOf({ shoeId: id }) == null) return;
+      const codes = (s.cards || []).map(shoeCardCode);
+      if (!codes.length || codes.some(function (c) { return !c; })) { status.badTabs = (status.badTabs || []).concat(id).slice(0, 10); if (!status.cardSample) status.cardSample = (s.cards || []).slice(0, 3); return; }
+      const meta = shoeRows.find(function (r) { return String(r.shoeId) === id; }) || {};
+      created.push({ shoeId: id, tableId: 'Table-' + tableOf({ shoeId: id }), shoeNo: s.no || meta.shoeNo || Number((id.match(/-S(\d+)-/) || [])[1]) || 0,
+        shoeCreatedAt: s.created || meta.shoeCreatedAt || '', reason: meta.reason || '', firstPlayPosition: s.firstPlay || meta.firstPlayPosition || '',
+        cardOrder: codes.map(function (c, i) { return (i + 1) + ':' + c; }).join(' ') });
+      haveOrder.add(id);
     });
     // a shoe with no summary row still counts as finished when the next shoe at its table was opened because it hit the cut card
     const byTable = {};
-    created.forEach(function (r) { const id = Number(String(r.tableId).slice(6)); (byTable[id] = byTable[id] || []).push(r); });
+    created.forEach(function (r) { const id = tableOf(r); (byTable[id] = byTable[id] || []).push(r); });
     const live = new Set();
     hub.savedShoes.forEach(function (s) { if (s && s.id) live.add(s.id); });
     hub.tables.forEach(function (t) { if (t.shoeRec) live.add(t.shoeRec.id); });
     let added = 0, skipped = 0, bad = 0;
     for (const id of Object.keys(byTable)) {
-      const rows = byTable[id].sort(function (a, b) { return (Date.parse(a.shoeCreatedAt) || 0) - (Date.parse(b.shoeCreatedAt) || 0); });
+      const rows = byTable[id].sort(function (a, b) { return (Date.parse(a.shoeCreatedAt) || 0) - (Date.parse(b.shoeCreatedAt) || 0) || (Number(a.shoeNo) || 0) - (Number(b.shoeNo) || 0); });
       const tid = Number(id);
       const list = (hub.shoeHist.get(tid) || []).slice();
       const have = new Set(list.map(function (s) { return s.id; }));
@@ -1211,7 +1251,8 @@ async function shoeBackfill(hub, force) {
       hub.shoeHist.set(tid, list);
       await store.put('shist:' + tid, list);
     }
-    Object.assign(status, { done: true, finished: Date.now(), shoesInSheet: created.length, completedInSummary: Object.keys(finished).length, added: added, skipped: skipped, unreadable: bad });
+    status.summaryShoeIds = Object.keys(finished).slice(0, 12);
+    Object.assign(status, { done: created.length > 0, finished: Date.now(), shoesInSheet: created.length, completedInSummary: Object.keys(finished).length, added: added, skipped: skipped, unreadable: bad });
     await store.put('backfill:shoes', status);
     hub.tables.forEach(function (t) { t.broadcast({ t: 'shoes', table: t.id, list: hub.shoeHist.get(t.id) || [] }); });
   } catch (e) {
