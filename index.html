@@ -599,7 +599,8 @@
     body.mp-mode #mp-stage{border:0!important;border-radius:0!important;margin-left:-6px;margin-right:-6px}
     #real-felt.felt-parked{position:absolute!important;left:-10000px;top:0;width:380px;height:340px;visibility:hidden;pointer-events:none}
     .mp-pbdec{position:absolute;left:0;top:0;width:3000px;height:2600px;pointer-events:none}
-    #mp-stage.sv #mp-pay{display:none}   /* the dealer's pay table only shows in table view, not from a seat */
+    #mp-stage.sv #mp-pay{display:none}
+html:not(.mp-sv) #mp-beads{visibility:hidden!important;pointer-events:none!important}   /* the dealer's pay table only shows in table view, not from a seat */
     #mp-shoe,#mp-disc,#mp-tray,#mp-pay{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
     /* table view: the dealer's tray is set into the table: its back runs to the table's back edge (y 294), its front is
        level with the felt (the metal lip it shows below the tube ends is trimmed off), and it casts no shadow */
@@ -8635,6 +8636,7 @@ function mpCamera(animate) {
   }
   st.classList.toggle('ov', !seated);
   st.classList.toggle('sv', seated);
+  document.documentElement.classList.toggle('mp-sv', seated);   // the road shows in seat view only
   st.classList.toggle('noseat', MP.seat < 0);
   // (classes first: the cards overlay is display:none in table view and can't be measured while hidden)
   { const pl = scene.querySelector('.mp-plate'); if (pl) pl.style.visibility = 'visible'; }   // the felt artwork shows in seat view too
