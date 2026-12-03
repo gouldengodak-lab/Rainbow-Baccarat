@@ -549,8 +549,8 @@
        (the suspense pulse and the rainbow-hit glow still take over the outline when they run) */
     body.sp-table #player-zone,body.sp-table #banker-zone{background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.26))!important}
     body.sp-table #player-zone:not(.hand-suspense):not(.rainbow-hit-glow),body.sp-table #banker-zone:not(.hand-suspense):not(.rainbow-hit-glow){box-shadow:inset 0 2px 12px rgba(0,0,0,.55)}
-    body.sp-table #player-zone:not(.hand-suspense):not(.rainbow-hit-glow){border-color:rgba(52,92,170,.85)!important}
-    body.sp-table #banker-zone:not(.hand-suspense):not(.rainbow-hit-glow){border-color:rgba(160,46,58,.85)!important}
+    body.sp-table #player-zone:not(.hand-suspense):not(.rainbow-hit-glow){border-color:var(--sp-pfelt,rgba(52,92,170,.85))!important}   /* the Player felt's own colour */
+    body.sp-table #banker-zone:not(.hand-suspense):not(.rainbow-hit-glow){border-color:var(--sp-bfelt,rgba(160,46,58,.85))!important}   /* the Banker felt's own colour */
 
     /* the game menu: our table from a player's seat, SINGLE PLAYER / MULTIPLAYER printed where PLAYER / BANKER are */
     #mode-modal .mt-wrap{position:relative;width:100%;height:100%;max-width:760px;display:flex;flex-direction:column;overflow:hidden}
@@ -9624,6 +9624,26 @@ if (document.readyState === 'loading') {
   }
   new MutationObserver(place).observe(c, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', place);
+})();
+</script>
+
+<script>
+// Single player: the Player / Banker card areas are outlined in the exact colour of the Player / Banker felt on the table
+// (read from the felt as drawn, so it follows every theme, and updates when the theme changes).
+(function () {
+  function feltColour(id) {
+    var z = document.querySelector('#mp-scene #' + id) || document.getElementById(id); if (!z) return '';
+    var cs = getComputedStyle(z), m = /rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(cs.backgroundImage || '');
+    return m ? m[0] : (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : '');
+  }
+  function sync() {
+    if (!document.body.classList.contains('sp-table')) return;
+    var p = feltColour('bet-player'), b = feltColour('bet-banker'), r = document.documentElement.style;
+    if (p) r.setProperty('--sp-pfelt', p); if (b) r.setProperty('--sp-bfelt', b);
+  }
+  var t = 0; function soon() { clearTimeout(t); t = setTimeout(sync, 60); }
+  new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  window.addEventListener('load', soon);
 })();
 </script>
 </body>
